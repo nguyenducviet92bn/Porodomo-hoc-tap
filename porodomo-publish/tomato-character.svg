@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Cà chua Porodomo</title>
+  <path d="M64 40c-13-7-31-4-39 12-10 19-2 43 13 54 9 7 20 8 26 5 8 4 20 1 28-5 16-11 23-36 12-54-9-15-26-19-40-12Z" fill="#ea604a" stroke="#be4737" stroke-width="3"/>
+  <path d="M63 43c-8-7-19-7-26 1-9 10-11 30-5 44" fill="none" stroke="#f8886d" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+  <path d="M66 41c-4-11-1-19 8-25" fill="none" stroke="#286b4f" stroke-width="7" stroke-linecap="round"/>
+  <path d="M65 45C54 39 47 30 49 23c8 0 14 7 17 15 3-10 12-17 22-16 0 9-8 17-17 21 10-2 19 1 24 8-10 4-22 1-29-6-8 9-21 11-31 6 6-7 17-10 30-6Z" fill="#2f8a62" stroke="#286b4f" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="49" cy="73" r="3.5" fill="#572e2b"/>
+  <circle cx="79" cy="73" r="3.5" fill="#572e2b"/>
+  <path d="M54 87c6 6 14 6 20 0" fill="none" stroke="#572e2b" stroke-width="3.5" stroke-linecap="round"/>
+</svg>

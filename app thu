@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f0e8">
+  <title>Porodomo — Góc học tập của con</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="brand"><img class="brand-mark" src="logo.svg" alt="Logo quả cà chua Porodomo"><div><strong>Porodomo</strong><small>Góc học tập của con</small></div></div>
+      <button id="addTaskTop" class="button button-primary" type="button">＋ Ghi việc mới</button>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="heroTitle">
+        <div><p class="eyebrow">MỖI TỐI MỘT CHÚT RÕ RÀNG HƠN</p><h1 id="heroTitle">Hôm nay mình làm gì?</h1><p>Đã đủ bài chưa? Bài nào xong rồi? Đồ đã sẵn sàng chưa?</p></div>
+        <div class="hero-decoration" aria-hidden="true"><span>✦</span><span>☁</span><span>✎</span></div>
+      </section>
+
+      <nav class="tabs" aria-label="Các khu vực của ứng dụng">
+        <button class="tab active" type="button" data-tab="today" aria-current="page">☀ Hôm nay</button>
+        <button class="tab" type="button" data-tab="upcoming">▤ Tất cả việc</button>
+        <button class="tab" type="button" data-tab="parent">♡ Mẹ xem nhanh</button>
+      </nav>
+
+      <div id="storageWarning" class="notice notice-warning hidden" role="alert"></div>
+
+      <section id="todayPanel" class="tab-panel" aria-label="Kế hoạch tối nay">
+        <div class="stats" id="stats"></div>
+        <div class="dashboard-grid">
+          <section class="card source-card" aria-labelledby="sourceTitle">
+            <div class="section-heading"><div><p class="eyebrow">BƯỚC 1</p><h2 id="sourceTitle">Con đã xem đủ nguồn chưa?</h2></div><span id="sourceCount" class="count-pill"></span></div>
+            <p class="muted">Xem từng nơi cô giao việc. Nếu thấy bài mới, bấm “Ghi việc mới”.</p>
+            <div id="sourceList" class="check-list"></div>
+            <p id="sourceMessage" class="inline-message"></p>
+          </section>
+          <section class="card materials-card" aria-labelledby="materialsTitle">
+            <div class="section-heading"><div><p class="eyebrow">BƯỚC 2</p><h2 id="materialsTitle">Chuẩn bị trước khi học</h2></div><span id="materialCount" class="count-pill"></span></div>
+            <p class="muted">Đồ riêng của các bài tối nay, ngoài bút, thước và tẩy thường dùng.</p>
+            <div id="materialList" class="check-list"></div>
+            <p class="small-note">Trước khi học, con có thể lấy sẵn nước và đi vệ sinh nếu cần. Khi cần nghỉ thêm, con cứ nghỉ nhé.</p>
+          </section>
+        </div>
+
+        <section class="card tasks-card" aria-labelledby="todayTitle">
+          <div class="section-heading"><div><p class="eyebrow">BƯỚC 3</p><h2 id="todayTitle">Bài nào chưa xong, bài nào đã xong?</h2></div><button id="addTaskInline" class="button button-quiet" type="button">＋ Thêm việc</button></div>
+          <p class="muted">Bài gần hạn được đưa lên trước. Con vẫn có thể chọn bài mình muốn làm.</p>
+          <div id="todayTasks" class="task-list"></div>
+        </section>
+
+        <section class="card timer-card" aria-labelledby="timerTitle">
+          <div class="section-heading"><div><p class="eyebrow">BƯỚC 4</p><h2 id="timerTitle">Học 25 phút · Nghỉ 5 phút</h2></div><span class="timer-icon" aria-hidden="true">◷</span></div>
+          <div id="timerScene" class="timer-scene scene-idle" aria-hidden="true">
+            <div class="run-scene"><span class="scene-sun"></span><span class="scene-cloud scene-cloud-one">☁</span><span class="scene-cloud scene-cloud-two">☁</span><div class="runner"><img src="tomato-character.svg" alt=""><span class="runner-legs"><i></i><i></i></span></div><div class="running-track"></div></div>
+            <div class="rest-scene"><img src="rest-stop.svg" alt=""></div>
+          </div>
+          <p id="sceneCaption" class="scene-caption" role="status">Cà chua đang đợi con chọn một bài.</p>
+          <div class="timer-layout"><div><p id="timerPhase" class="timer-phase">Sẵn sàng bắt đầu</p><div id="timerDisplay" class="timer-display" role="timer" aria-live="off">25:00</div><p id="timerTask" class="muted">Chọn một bài để bắt đầu.</p><a id="timerLink" class="task-link hidden" target="_blank" rel="noopener noreferrer">↗ Mở lại link bài này</a></div><div class="timer-actions"><button id="timerMain" class="button button-primary" type="button">Bắt đầu học</button><button id="timerPause" class="button button-quiet hidden" type="button">Tạm dừng</button><button id="timerExtra" class="button button-quiet hidden" type="button">Nghỉ thêm 5 phút</button><button id="timerStop" class="button button-text hidden" type="button">Kết thúc đồng hồ</button></div></div>
+          <button id="musicToggle" class="button button-quiet button-small music-toggle" type="button" aria-pressed="true">♫ Nhạc Porodomo: bật</button>
+          <p class="small-note">Giờ nghỉ có thể dùng để uống nước, đi lại hoặc duỗi người. Chơi game trong 5 phút có thể khiến con khó quay lại học. Khi hết giờ, ứng dụng sẽ nhắc con quay lại bài đang làm nếu trình duyệt cho phép phát âm thanh.</p>
+        </section>
+      </section>
+
+      <section id="upcomingPanel" class="tab-panel hidden" aria-label="Tất cả việc học">
+        <section class="card"><div class="section-heading"><div><p class="eyebrow">NHÌN XA HƠN HÔM NAY</p><h2>Tất cả việc học</h2></div><button id="addTaskAll" class="button button-primary" type="button">＋ Ghi việc mới</button></div><p class="muted">Cả bài cần nộp, việc chuẩn bị, học thuộc và ôn tập đều ở đây.</p><div class="filters" aria-label="Lọc việc học"><button class="filter active" type="button" data-filter="open">Chưa xong</button><button class="filter" type="button" data-filter="all">Tất cả</button><button class="filter" type="button" data-filter="done">Đã xong</button></div><div id="allTasks" class="task-list"></div></section>
+      </section>
+
+      <section id="parentPanel" class="tab-panel hidden" aria-label="Mẹ xem nhanh">
+        <div class="parent-intro"><div><p class="eyebrow">CÙNG XEM MỘT LẦN, RÕ TỪNG VIỆC</p><h2>Mẹ xem nhanh</h2><p>Con tự kiểm tra trước. Mẹ nhìn cùng con những việc còn lại và điều con đã cố gắng.</p></div><span aria-hidden="true">♡</span></div>
+        <div id="parentSummary" class="stats"></div>
+        <div class="dashboard-grid">
+          <section class="card" aria-labelledby="parentOpenTitle"><div class="section-heading"><h3 id="parentOpenTitle">Cần cùng con xem</h3></div><div id="parentOpen"></div></section>
+          <section class="card" aria-labelledby="parentEffortTitle"><div class="section-heading"><h3 id="parentEffortTitle">Điều con đã cố gắng</h3></div><div id="effortFacts" class="effort-facts"></div><label for="effortInput" class="field-label">Con muốn kể thêm điều gì?</label><textarea id="effortInput" rows="3" maxlength="300" placeholder="Hôm nay con đã cố gắng ở..."></textarea><button id="saveEffort" class="button button-quiet" type="button">Lưu lời của con</button></section>
+        </div>
+        <section class="card" aria-labelledby="parentDoneTitle"><div class="section-heading"><h3 id="parentDoneTitle">Bài con đã làm xong trong kế hoạch</h3><span id="parentDoneCount" class="count-pill"></span></div><div id="parentDone"></div></section>
+        <section class="card reward-card" aria-labelledby="rewardTitle"><div class="section-heading"><div><p class="eyebrow">CÙNG THỐNG NHẤT TRƯỚC</p><h3 id="rewardTitle">Thỏa thuận khen thưởng của gia đình</h3></div></div><p class="muted">Bố mẹ và con cùng ghi việc cần làm, cách xác nhận và phần thưởng nếu gia đình muốn dùng. Ứng dụng không tự quyết định phần thưởng.</p><label class="field-label" for="rewardRules">Thỏa thuận</label><textarea id="rewardRules" rows="3" maxlength="500" placeholder="Ví dụ: Việc cần làm là... Cách xác nhận là... Phần thưởng là..."></textarea><button id="saveReward" class="button button-quiet" type="button">Lưu thỏa thuận</button></section>
+      </section>
+    </main>
+
+    <footer class="site-footer"><span>Porodomo · Bản thử nghiệm của nhóm học sinh lớp 4</span><span>Dữ liệu lưu trên trình duyệt của thiết bị này.</span><button id="loadDemo" type="button" class="footer-link">Tạo dữ liệu mẫu</button></footer>
+  </div>
+
+  <dialog id="taskDialog" class="task-dialog" aria-labelledby="dialogTitle"><form id="taskForm" novalidate><div class="dialog-heading"><div><p class="eyebrow">GHI VÀO MỘT NƠI</p><h2 id="dialogTitle">Ghi việc mới</h2></div><button id="closeDialog" class="icon-button" type="button" aria-label="Đóng">×</button></div><p class="muted">Chỉ cần tên việc và nguồn để ghi nhanh. Những thông tin khác có thể thêm sau.</p><div class="form-grid"><div class="field field-wide"><label for="taskTitle">Tên việc <span class="required">*</span></label><input id="taskTitle" name="title" type="text" maxlength="120" required placeholder="Ví dụ: Làm quiz tiếng Anh"></div><div class="field"><label for="taskSource">Nguồn giao việc <span class="required">*</span></label><select id="taskSource" name="source" required></select></div><div class="field"><label for="taskType">Loại việc</label><select id="taskType" name="type"><option value="homework">Bài cần nộp</option><option value="prepare">Chuẩn bị</option><option value="review">Ôn tập / học thuộc</option><option value="activity">Hoạt động</option></select></div><div class="field"><label for="taskRequired">Mức độ</label><select id="taskRequired" name="required"><option value="yes">Cần làm</option><option value="no">Có thể làm thêm</option></select></div><div class="field"><label for="taskSubject">Môn học</label><input id="taskSubject" name="subject" type="text" maxlength="50" placeholder="Ví dụ: Tiếng Anh"></div><div class="field"><label for="taskDue">Hạn phải xong</label><input id="taskDue" name="due" type="date"></div><div class="field"><label for="taskDueTime">Giờ cần xong (nếu có)</label><input id="taskDueTime" name="dueTime" type="time"></div><div class="field"><label for="taskPlan">Ngày dự định làm</label><input id="taskPlan" name="plan" type="date"></div><div class="field field-wide"><label for="taskMaterials">Đồ cần chuẩn bị riêng</label><input id="taskMaterials" name="materials" type="text" maxlength="240" placeholder="Ví dụ: giấy A3, bút màu, băng dính"></div><div class="field field-wide"><label for="taskUrl">Link cô giao (nếu có)</label><input id="taskUrl" name="url" type="url" maxlength="500" placeholder="https://..."></div><div class="field field-wide"><label for="taskNote">Ghi chú</label><textarea id="taskNote" name="note" rows="2" maxlength="300" placeholder="Cần làm gì để biết bài đã xong?"></textarea></div></div><p id="formError" class="form-error" role="alert"></p><div class="dialog-actions"><button id="cancelDialog" class="button button-quiet" type="button">Để sau</button><button class="button button-primary" type="submit">Lưu việc</button></div></form></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
