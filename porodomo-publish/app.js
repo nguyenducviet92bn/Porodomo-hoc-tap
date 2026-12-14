@@ -57,12 +57,45 @@ const SOURCE_GROUPS = [
   { id: 'extraEnglish', title: 'Học thêm tiếng Anh', icon: '🔤', iconClass: 'icon-english', section: 'extra', sources: ['extraEnglish', 'zaloExtra', 'english'], addSource: 'extraEnglish' }
 ];
 const PREP_BASICS = [
-  ['water', 'Nước uống đã ở gần bàn'],
-  ['toilet', 'Đã đi vệ sinh hoặc không cần'],
-  ['pen', 'Bút đã sẵn sàng'],
-  ['ruler', 'Thước đã sẵn sàng'],
-  ['eraser', 'Tẩy đã sẵn sàng']
+  ['toilet', '🚻', 'Đi vệ sinh', 'Xong trước khi học'],
+  ['drink', '🥤', 'Uống nước', 'Nạp đủ nước nhé'],
+  ['water', '🫗', 'Bình nước sẵn', 'Đặt ngay trên bàn'],
+  ['pen', '✏️', 'Bút viết', 'Sẵn sàng trên bàn'],
+  ['ruler', '📏', 'Thước kẻ', 'Để ngay bên cạnh'],
+  ['eraser', '🩹', 'Tẩy chì', 'Sẵn sàng sửa lỗi']
 ];
+function materialIcon(name) {
+  const s = String(name || '').toLocaleLowerCase('vi');
+  if (/giấy nháp|giấy vẽ|giấy a3|nháp/.test(s)) return '📄';
+  if (/bút màu|màu vẽ|sáp màu/.test(s)) return '🎨';
+  if (/bút/.test(s)) return '✏️';
+  if (/thước/.test(s)) return '📏';
+  if (/sách/.test(s)) return '📘';
+  if (/vở/.test(s)) return '📓';
+  if (/tẩy/.test(s)) return '🩹';
+  if (/kéo/.test(s)) return '✂️';
+  if (/băng dính|keo|hồ/.test(s)) return '🧴';
+  if (/điện thoại|pin|ipad|máy/.test(s)) return '📱';
+  return '🎒';
+}
+function subjectIcon(subject) {
+  const s = String(subject || '').toLocaleLowerCase('vi');
+  if (/toán|math/.test(s)) return '🧮';
+  if (/tiếng việt|ngữ văn|văn/.test(s)) return '📖';
+  if (/tiếng anh|english/.test(s)) return '🔤';
+  if (/tự nhiên|xã hội|khoa học|lịch sử|địa lý/.test(s)) return '🌍';
+  if (/mỹ thuật|vẽ|thủ công/.test(s)) return '🎨';
+  return '📚';
+}
+const SUBJECT_DAILY_MATERIALS = [
+  { match: /toán|math/i, items: ['Giấy nháp', 'Bút', 'Thước', 'Sách Toán', 'Vở bài tập Toán'] },
+  { match: /tiếng việt|ngữ văn|môn văn|^văn$/i, items: ['Sách Tiếng Việt', 'Vở ghi', 'Bút', 'Thước'] },
+  { match: /tiếng anh|english/i, items: ['Sách Tiếng Anh', 'Vở ghi', 'Bút'] },
+  { match: /tự nhiên|xã hội|khoa học|lịch sử|địa lý/i, items: ['Sách giáo khoa', 'Vở ghi', 'Bút', 'Thước'] },
+  { match: /mỹ thuật|vẽ|thủ công/i, items: ['Giấy vẽ', 'Bút chì', 'Bút màu', 'Tẩy'] }
+];
+const DEFAULT_DAILY_MATERIALS = ['Vở ghi', 'Bút', 'Thước', 'Giấy nháp'];
+const PREP_COMMON_SUBJECTS = ['Toán', 'Tiếng Việt', 'Tiếng Anh'];
 const TYPE_LABELS = { homework: 'Bài cần nộp', prepare: 'Chuẩn bị', review: 'Ôn tập', activity: 'Hoạt động' };
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -77,7 +110,64 @@ const dateLabel = (dateString) => { if (!dateString) return 'Chưa rõ hạn'; c
 const validDate = (s) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false; const [y, m, d] = s.split('-').map(Number); const date = new Date(y, m - 1, d); return date.getFullYear() === y && date.getMonth() + 1 === m && date.getDate() === d; };
 const validUrl = (s) => { if (!s) return true; try { return ['http:', 'https:'].includes(new URL(s).protocol); } catch { return false; } };
 
-function freshState() { return { tasks: [], daily: { date: todayISO(), sources: [], sourceStatus: {}, materials: [], prepBasics: [], effort: '', studyStartedAt: null, finishedAt: null }, rewards: { days: [], coins: 0, outfit: 'plain', items: [], claimed: [] }, libraryRead: [], rewardRules: '', musicEnabled: true, musicVolume: 70, timer: { phase: 'idle', endAt: null, breakEndedAt: null, taskId: null, remainingMs: 0, resumePhase: null, focusStartedAt: null } }; }
+const RECALL_BEFORE_BREAK_END_MS = 15 * 1000;
+const RECALL_REPEAT_MS = 20 * 1000;
+const EYE_EXERCISES = [
+  { id: 'blink', title: 'Bước 1 · Chớp mắt nhẹ 10 lần', detail: 'Nhắm mở mắt thật nhẹ nhàng để làm dịu và giữ ẩm cho mắt sau 25 phút học.' },
+  { id: 'lr', title: 'Bước 2 · Đảo mắt Trái ↔ Phải theo chấm cam', detail: 'Giữ đầu thẳng, chỉ đưa mắt nhìn theo chấm cam di chuyển qua lại từ trái sang phải.' },
+  { id: 'ud', title: 'Bước 3 · Đảo mắt Lên ↕ Xuống theo chấm cam', detail: 'Nhìn theo chấm cam đi lên trên rồi xuống dưới thật chậm rãi, không gồng cổ.' },
+  { id: 'far', title: 'Bước 4 · Nhìn ra xa 20 giây (Quy tắc 20-20-20)', detail: 'Ngẩng lên nhìn ra cửa sổ hoặc vật ở xa khoảng 6 mét để mắt thư giãn hoàn toàn.' }
+];
+const LIGHT_EXERCISES = [
+  { id: 'neck', title: 'Động tác 1 · Xoay nghiêng cổ nhẹ trái – phải', detail: 'Nghiêng đầu sang trái rồi sang phải thật chậm 5 lần để cổ và vai hết mỏi.' },
+  { id: 'stretch', title: 'Động tác 2 · Vươn vai cao & hít thở sâu', detail: 'Đưa hai tay vươn cao lên trời, hít vào sâu 3 giây rồi thở ra thật thoải mái.' },
+  { id: 'shake', title: 'Động tác 3 · Xoay cổ tay & lắc nhẹ tay chân', detail: 'Thả lỏng bàn tay cầm bút, xoay nhẹ cổ tay và lắc nhẹ hai tay hai chân.' },
+  { id: 'march', title: 'Động tác 4 · Đi bước đều tại chỗ theo nhạc vui', detail: 'Đứng dậy khỏi ghế và bước nhẹ tại chỗ theo bản nhạc sôi động của Cà Chua.' }
+];
+const SECRET_CHALLENGES = [
+  '🎁 Thử thách bí mật #1: Uống 3 ngụm nước mát và xếp lại bút thước thật ngay ngắn cho phiên học tiếp theo!',
+  '🎁 Thử thách bí mật #2: Ra nói với bố mẹ hoặc người thân một câu khen thật dễ thương trong giờ nghỉ!',
+  '🎁 Thử thách bí mật #3: Đứng dậy đi bộ quanh phòng và tìm 3 đồ vật màu xanh lá trước khi hết giờ nghỉ!',
+  '🎁 Thử thách bí mật #4: Hít thở sâu 5 nhịp bên cửa sổ và mỉm cười thật tươi cùng Cà Chua!',
+  '🎁 Thử thách bí mật #5: Nhún nhảy tự do theo nhạc vui của quán cà phê Cà Chua trong 30 giây!'
+];
+
+const JOURNAL_MOODS = [
+  ['happy', '😄 Rất vui'],
+  ['proud', '💪 Tự hào'],
+  ['calm', '😌 Thoải mái'],
+  ['excited', '🤩 Hào hứng'],
+  ['tired', '😅 Hơi mệt chút'],
+  ['tricky', '🤔 Có bài hơi khó']
+];
+const JOURNAL_QUICK_STARTERS = [
+  'Hôm nay con thấy rất vui vì tự làm xong bài!',
+  'Con đã cố gắng tập trung ngồi học hết giờ!',
+  'Có một bài hơi khó nhưng con đã kiên trì làm thử!',
+  'Con sẵn sàng nhận quà cùng Cà Chua rồi!'
+];
+
+const DEFAULT_FAMILY_PRIZES = [
+  '🎁 Chọn 1 món ăn tối yêu thích',
+  '📖 Bố mẹ đọc cùng 1 cuốn truyện tranh',
+  '🎮 Thêm 20 phút chơi hoặc xem hoạt hình cuối tuần',
+  '🚲 Đi công viên hoặc đạp xe cùng bố mẹ',
+  '🍦 Một que kem hoặc ly sinh tố mát lành',
+  '🌟 Một cái ôm thật chặt & sticker ngôi sao'
+];
+const WHEEL_COLORS = ['#f5c469', '#8bc9a3', '#f29577', '#94c5e3', '#d6b4e8', '#f7df86', '#a8d59b', '#f2b18d'];
+function defaultFamilyAgreement() {
+  return {
+    rules: 'Con tự xem đủ 7 nguồn giao bài, hoàn thành hết bài hôm nay và viết nhật ký thật lòng để nhận Điểm Cà Chua hoặc Quay quà may mắn từ bố mẹ.',
+    deliveryNote: 'Quà nhỏ trao ngay buổi tối; quà đi chơi hoặc món đặc biệt trao vào cuối tuần.',
+    parentName: '',
+    childName: '',
+    agreedAt: null,
+    prizes: [...DEFAULT_FAMILY_PRIZES]
+  };
+}
+
+function freshState() { return { tasks: [], daily: { date: todayISO(), sources: [], sourceStatus: {}, materials: [], prepBasics: [], effort: '', parentAlerts: [], journal: { mood: '', entry: '', updatedAt: null }, rewardOutcome: null, praisedMilestones: [], studyStartedAt: null, finishedAt: null }, rewards: { days: [], coins: 0, outfit: 'plain', items: [], claimed: [] }, tomatoPoints: 0, praiseCounters: { sources_complete: 0, first_task: 0, focus_25m: 0, return_on_time: 0, all_done_before_2130: 0 }, familyAgreement: defaultFamilyAgreement(), libraryRead: [], journals: [], rewardRules: '', parentNotify: { telegramToken: '', telegramChatId: '', webhookUrl: '' }, musicEnabled: true, musicVolume: 70, timer: { phase: 'idle', endAt: null, breakEndedAt: null, taskId: null, remainingMs: 0, resumePhase: null, focusStartedAt: null, recallCount: 0, lastRecallAt: null, parentNotifiedAt: null } }; }
 function loadState() {
   try {
     const current = localStorage.getItem(STORAGE_KEY);
@@ -89,12 +179,40 @@ function loadState() {
     const base = freshState();
     base.tasks = data.tasks.filter((t) => t && typeof t.id === 'string' && typeof t.title === 'string');
     base.rewardRules = typeof data.rewardRules === 'string' ? data.rewardRules : '';
+    base.tomatoPoints = Math.max(0, Number(data.tomatoPoints) || 0);
+    if (data.praiseCounters && typeof data.praiseCounters === 'object') {
+      Object.keys(base.praiseCounters).forEach((key) => {
+        base.praiseCounters[key] = Math.max(0, Number(data.praiseCounters[key]) || 0);
+      });
+    }
+    if (data.familyAgreement && typeof data.familyAgreement === 'object') {
+      const ag = data.familyAgreement;
+      const prizes = Array.isArray(ag.prizes) ? ag.prizes.map((p) => String(p || '').trim()).filter(Boolean).slice(0, 10) : [];
+      base.familyAgreement = {
+        rules: typeof ag.rules === 'string' && ag.rules.trim() ? ag.rules : (base.rewardRules || base.familyAgreement.rules),
+        deliveryNote: typeof ag.deliveryNote === 'string' ? ag.deliveryNote : base.familyAgreement.deliveryNote,
+        parentName: typeof ag.parentName === 'string' ? ag.parentName : '',
+        childName: typeof ag.childName === 'string' ? ag.childName : '',
+        agreedAt: typeof ag.agreedAt === 'string' ? ag.agreedAt : null,
+        prizes: prizes.length >= 2 ? prizes : [...DEFAULT_FAMILY_PRIZES]
+      };
+    } else if (base.rewardRules) {
+      base.familyAgreement.rules = base.rewardRules;
+    }
+    base.journals = Array.isArray(data.journals) ? data.journals.filter((item) => item && typeof item.date === 'string' && typeof item.entry === 'string') : [];
+    if (data.parentNotify && typeof data.parentNotify === 'object') {
+      base.parentNotify = {
+        telegramToken: typeof data.parentNotify.telegramToken === 'string' ? data.parentNotify.telegramToken : '',
+        telegramChatId: typeof data.parentNotify.telegramChatId === 'string' ? data.parentNotify.telegramChatId : '',
+        webhookUrl: typeof data.parentNotify.webhookUrl === 'string' ? data.parentNotify.webhookUrl : ''
+      };
+    }
     base.musicEnabled = data.musicEnabled !== false;
     base.musicVolume = Number.isFinite(Number(data.musicVolume)) ? Math.max(0, Math.min(100, Number(data.musicVolume))) : 70;
     base.libraryRead = Array.isArray(data.libraryRead) ? [...new Set(data.libraryRead.filter((id) => BOOKS.some((book) => book.id === id)))] : [];
     if (data.rewards && typeof data.rewards === 'object') base.rewards = { days: Array.isArray(data.rewards.days) ? [...new Set(data.rewards.days.filter(validDate))] : [], coins: Math.max(0, Number(data.rewards.coins) || 0), outfit: OUTFITS[data.rewards.outfit] ? data.rewards.outfit : 'plain', items: Array.isArray(data.rewards.items) ? data.rewards.items.filter((x) => x === 'crown') : [], claimed: Array.isArray(data.rewards.claimed) ? data.rewards.claimed.filter((x) => Number.isInteger(x) && x > 0) : [] };
     if (data.daily?.date === todayISO()) {
-      base.daily = { ...base.daily, ...data.daily, sources: Array.isArray(data.daily.sources) ? data.daily.sources : [], sourceStatus: data.daily.sourceStatus && typeof data.daily.sourceStatus === 'object' ? data.daily.sourceStatus : {}, materials: Array.isArray(data.daily.materials) ? data.daily.materials : [], prepBasics: Array.isArray(data.daily.prepBasics) ? data.daily.prepBasics : [] };
+      base.daily = { ...base.daily, ...data.daily, sources: Array.isArray(data.daily.sources) ? data.daily.sources : [], sourceStatus: data.daily.sourceStatus && typeof data.daily.sourceStatus === 'object' ? data.daily.sourceStatus : {}, materials: Array.isArray(data.daily.materials) ? data.daily.materials : [], prepBasics: Array.isArray(data.daily.prepBasics) ? data.daily.prepBasics : [], parentAlerts: Array.isArray(data.daily.parentAlerts) ? data.daily.parentAlerts : [], journal: data.daily.journal && typeof data.daily.journal === 'object' ? { mood: String(data.daily.journal.mood || ''), entry: String(data.daily.journal.entry || ''), updatedAt: data.daily.journal.updatedAt || null } : { mood: '', entry: '', updatedAt: null }, rewardOutcome: data.daily.rewardOutcome && typeof data.daily.rewardOutcome === 'object' ? data.daily.rewardOutcome : null, praisedMilestones: Array.isArray(data.daily.praisedMilestones) ? data.daily.praisedMilestones : [] };
       if (base.daily.sources.includes('zaloExtra') || base.daily.sources.includes('english')) base.daily.sources.push('extraEnglish');
       CHECK_SOURCES.forEach(([id]) => { if (!['has', 'none', 'off', 'seen'].includes(base.daily.sourceStatus[id]) && base.daily.sources.includes(id)) base.daily.sourceStatus[id] = 'seen'; });
       base.daily.sources = CHECK_SOURCES.filter(([id]) => ['has', 'none', 'off', 'seen'].includes(base.daily.sourceStatus[id])).map(([id]) => id);
@@ -111,10 +229,20 @@ let state = loadState();
 let editingId = null;
 let currentTab = 'summary';
 let currentFilter = 'open';
+let currentPrepSubject = 'all';
+let currentBreakActivity = 'eye';
+let eyeStepIndex = 0;
+let exerciseStepIndex = 0;
+let challengeIndex = 0;
+let breakActivityPlaying = true;
+let breakActivityTick = 0;
+let stageMountedOnce = false;
 let toastTimer = null;
 let audioContext = null;
 let musicHandle = null;
+let musicMode = null;
 let musicStep = 0;
+let breakWarningForEndAt = null;
 let greetingVoiceTimer = null;
 let gmailToken = null;
 let parentEmail = null;
@@ -130,6 +258,363 @@ let captureImagePending = false;
 let ocrLibraryPromise = null;
 let reviewDraft = null;
 let rewardTaskId = null;
+let wheelRotation = 0;
+let wheelSpinning = false;
+let heroTomatoIndex = 0;
+let companionOverride = null;
+let companionTimer = null;
+
+const HERO_TOMATO_LINES = [
+  ['smile', 'Cố lên nào bạn ơi, mình làm từng chút một là xong hết!'],
+  ['laugh', 'Chạm vào Cà Chua là nạp thêm 100% năng lượng vui vẻ đấy! 🍅'],
+  ['focused', 'Nhớ chuẩn bị bình nước và đồ dùng đủ trước khi chạy Pomodoro nha!'],
+  ['laugh', 'Làm xong bài hôm nay nhớ kể chuyện ở Nhật ký để nhận thưởng nhé! 🏆'],
+  ['relaxed', 'Học 25 phút xong mình cùng ghé Quán cà phê Cà Chua nghỉ 5 phút nhé! ☕']
+];
+
+const PRAISE_POOLS = {
+  sources_complete: [
+    'Tuyệt vời! Con đã kiểm tra cẩn thận từng nơi cô giao bài.',
+    'Cà Chua khen con rất chu đáo khi rà soát đủ mọi nguồn bài!',
+    'Con thật chăm chỉ và kỹ lưỡng, không bỏ sót nơi giao bài nào!',
+    'Tốt lắm! Nhờ tập trung kiểm tra hết nguồn, giờ con đã chủ động rồi.'
+  ],
+  first_task: [
+    'Hoan hô! Con đã hoàn thành bài đầu tiên bằng sự tập trung tuyệt vời!',
+    'Cà Chua rất tự hào vì con đã kiên trì làm trọn vẹn bài đầu tiên!',
+    'Khởi đầu thật vững vàng! Sự cố gắng của con ở bài đầu rất đáng khen.',
+    'Tuyệt lắm! Con đã ngồi bàn học chăm chỉ và chinh phục xong bài đầu tiên!'
+  ],
+  focus_25m: [
+    'Tuyệt đỉnh! Con đã giữ sự tập trung suốt hai lăm phút liền!',
+    'Cà Chua nể phục sự kiên trì của con trong hai lăm phút vừa qua!',
+    'Con học rất chăm chú và bền bỉ suốt trọn vẹn một phiên học!',
+    'Thật đáng khen! Hai lăm phút tập trung sâu giúp kiến thức ở lại thật lâu.'
+  ],
+  return_on_time: [
+    'Hoan hô! Con quay lại bàn học thật đúng giờ và rất có kỷ luật!',
+    'Cà Chua khen con biết giữ lời hẹn, nghỉ xong là quay lại học ngay!',
+    'Tuyệt vời! Tinh thần tự giác quay lại đúng lúc của con rất đáng tự hào!',
+    'Đúng giờ lắm bạn nhỏ ơi! Con đã sẵn sàng tập trung cho phiên tiếp theo!'
+  ],
+  all_done_before_2130: [
+    'Xuất sắc! Con đã kiên trì hoàn thành hết mọi bài trước 21 giờ 30!',
+    'Cà Chua chúc mừng con! Nhờ tập trung đều đặn, con đã xong hết bài rồi!',
+    'Thật tự hào! Con đã nỗ lực hết mình để hoàn tất toàn bộ bài hôm nay!',
+    'Tuyệt vời quá! Con đã chăm chỉ chinh phục trọn vẹn kế hoạch tối nay!'
+  ]
+};
+
+function normalizeTomatoExpression(mood) {
+  if (mood === 'laugh' || mood === 'celebrate') return 'laugh';
+  if (mood === 'surprised') return 'surprised';
+  if (mood === 'focused' || mood === 'run' || mood === 'sprint' || mood === 'interview') return 'focused';
+  if (mood === 'relaxed' || mood === 'rest') return 'relaxed';
+  if (mood === 'calling') return 'calling';
+  if (mood === 'worried') return 'worried';
+  return 'smile';
+}
+
+function tomatoSvg(mood = 'smile', options = {}) {
+  const validMoods = ['smile', 'laugh', 'surprised', 'focused', 'relaxed', 'wave', 'happy', 'run', 'sprint', 'rest', 'calling', 'worried', 'celebrate', 'interview'];
+  const rawMood = validMoods.includes(mood) ? mood : 'smile';
+  const expr = normalizeTomatoExpression(rawMood);
+  const extraClass = options.extraClass ? ` ${options.extraClass}` : '';
+  const prop = options.prop || (expr === 'relaxed' ? 'cup' : '');
+  const showSweat = rawMood === 'sprint' || rawMood === 'worried';
+
+  let eyes = `
+    <circle cx="49" cy="69" r="8.2" fill="#fff"/>
+    <circle cx="79" cy="69" r="8.2" fill="#fff"/>
+    <g class="tomato-pupil">
+      <circle cx="50" cy="69" r="4.6" fill="#3a1c19"/>
+      <circle cx="80" cy="69" r="4.6" fill="#3a1c19"/>
+      <circle cx="51.8" cy="67" r="1.7" fill="#fff"/>
+      <circle cx="81.8" cy="67" r="1.7" fill="#fff"/>
+    </g>`;
+  let brows = `
+    <path d="M41 58q8-4 15 0" fill="none" stroke="#6c231b" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M72 58q8-4 15 0" fill="none" stroke="#6c231b" stroke-width="2.6" stroke-linecap="round"/>`;
+  let mouth = `<path d="M53 84c6 7 16 7 22 0" fill="none" stroke="#461e1a" stroke-width="3.8" stroke-linecap="round"/>`;
+
+  if (expr === 'relaxed') {
+    eyes = `
+      <path d="M41 69q8 7 16 0" fill="none" stroke="#461e1a" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M71 69q8 7 16 0" fill="none" stroke="#461e1a" stroke-width="3.5" stroke-linecap="round"/>`;
+    brows = `
+      <path d="M42 58q7-3 14 0" fill="none" stroke="#6c231b" stroke-width="2.2" stroke-linecap="round" opacity=".75"/>
+      <path d="M72 58q7-3 14 0" fill="none" stroke="#6c231b" stroke-width="2.2" stroke-linecap="round" opacity=".75"/>`;
+    mouth = `<path d="M55 83c5 5 13 5 18 0" fill="none" stroke="#461e1a" stroke-width="3.5" stroke-linecap="round"/>`;
+  } else if (expr === 'focused') {
+    eyes = `
+      <circle cx="49" cy="69" r="8" fill="#fff"/>
+      <circle cx="79" cy="69" r="8" fill="#fff"/>
+      <g class="tomato-pupil">
+        <circle cx="51" cy="69" r="4.5" fill="#3a1c19"/>
+        <circle cx="81" cy="69" r="4.5" fill="#3a1c19"/>
+        <circle cx="52.5" cy="67.2" r="1.6" fill="#fff"/>
+        <circle cx="82.5" cy="67.2" r="1.6" fill="#fff"/>
+      </g>`;
+    brows = `
+      <path d="M40 56l16 5" fill="none" stroke="#5b1b14" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M88 56l-16 5" fill="none" stroke="#5b1b14" stroke-width="3.2" stroke-linecap="round"/>`;
+    mouth = rawMood === 'sprint'
+      ? `<path d="M53 84c7 8 15 8 22 0z" fill="#6d1e1c" stroke="#461e1a" stroke-width="2.4" stroke-linejoin="round"/>`
+      : `<path d="M56 85h16" fill="none" stroke="#461e1a" stroke-width="3.4" stroke-linecap="round"/>`;
+  } else if (expr === 'surprised') {
+    eyes = `
+      <circle cx="48" cy="69" r="9.6" fill="#fff" stroke="#6c231b" stroke-width="1.6"/>
+      <circle cx="80" cy="69" r="9.6" fill="#fff" stroke="#6c231b" stroke-width="1.6"/>
+      <g class="tomato-pupil">
+        <circle cx="48" cy="69" r="3.4" fill="#3a1c19"/>
+        <circle cx="80" cy="69" r="3.4" fill="#3a1c19"/>
+        <circle cx="49.5" cy="67.5" r="1.3" fill="#fff"/>
+        <circle cx="81.5" cy="67.5" r="1.3" fill="#fff"/>
+      </g>`;
+    brows = `
+      <path d="M40 54q8-7 16-2" fill="none" stroke="#6c231b" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M72 52q8-5 16 2" fill="none" stroke="#6c231b" stroke-width="2.8" stroke-linecap="round"/>`;
+    mouth = `<ellipse cx="64" cy="87" rx="7" ry="8.5" fill="#6d1e1c" stroke="#461e1a" stroke-width="2.6"/>`;
+  } else if (expr === 'calling') {
+    brows = `
+      <path d="M41 56q8-5 15-1" fill="none" stroke="#6c231b" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M72 55q8-4 15 1" fill="none" stroke="#6c231b" stroke-width="2.8" stroke-linecap="round"/>`;
+    mouth = `<ellipse cx="64" cy="86" rx="8.5" ry="7" fill="#701e1c" stroke="#461e1a" stroke-width="2.6"/>`;
+  } else if (expr === 'worried') {
+    brows = `
+      <path d="M40 60l14-4" fill="none" stroke="#6c231b" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M88 60l-14-4" fill="none" stroke="#6c231b" stroke-width="2.8" stroke-linecap="round"/>`;
+    mouth = `<path d="M53 87q5-5 11 0t11 0" fill="none" stroke="#461e1a" stroke-width="3.2" stroke-linecap="round"/>`;
+  } else if (expr === 'laugh') {
+    eyes = `
+      <path d="M41 71q8-10 16 0" fill="none" stroke="#461e1a" stroke-width="4" stroke-linecap="round"/>
+      <path d="M71 71q8-10 16 0" fill="none" stroke="#461e1a" stroke-width="4" stroke-linecap="round"/>`;
+    brows = `
+      <path d="M42 54q7-5 14 0" fill="none" stroke="#6c231b" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M72 54q7-5 14 0" fill="none" stroke="#6c231b" stroke-width="2.6" stroke-linecap="round"/>`;
+    mouth = `<path d="M46 80c8 17 28 17 36 0z" fill="#741f1c" stroke="#461e1a" stroke-width="2.6" stroke-linejoin="round"/><path d="M54 90c6 4 14 4 20 0" fill="#ff948a"/>`;
+  }
+
+  let rightProp = '';
+  if (prop === 'mic') {
+    rightProp = `
+      <g transform="translate(103 60) rotate(-18)">
+        <rect x="-2" y="8" width="5" height="16" rx="2.5" fill="#465750"/>
+        <circle cx=".5" cy="5" r="6.5" fill="#2d443b" stroke="#f7d87d" stroke-width="2"/>
+      </g>`;
+  } else if (prop === 'cup') {
+    rightProp = `
+      <g transform="translate(99 72)">
+        <rect x="0" y="4" width="15" height="13" rx="4" fill="#fffefa" stroke="#5d4234" stroke-width="2.2"/>
+        <path d="M15 7c4 0 4 6 0 6" fill="none" stroke="#5d4234" stroke-width="2.2"/>
+        <path d="M4 0q2-4 0-6M10 0q2-4 0-6" fill="none" stroke="#8fb39b" stroke-width="1.8" stroke-linecap="round"/>
+      </g>`;
+  } else if (prop === 'trophy') {
+    rightProp = `
+      <g transform="translate(101 52)">
+        <polygon points="8,0 10.5,5.5 16.5,6.2 12,10.2 13.2,16 8,13 2.8,16 4,10.2 -0.5,6.2 5.5,5.5" fill="#ffd452" stroke="#c9801d" stroke-width="1.5"/>
+      </g>`;
+  }
+
+  return `<svg class="tomato-svg tomato-mood-${rawMood} tomato-expr-${expr}${extraClass}" viewBox="0 0 128 128" aria-hidden="true">
+    <g class="tomato-whole">
+      <g class="tomato-arm-left">
+        <path d="M29 73c-9-2-15 4-15 10" fill="none" stroke="#c74331" stroke-width="6.5" stroke-linecap="round"/>
+        <circle cx="14" cy="83" r="4.8" fill="#ea604a" stroke="#b93e2e" stroke-width="2"/>
+      </g>
+      <g class="tomato-arm-right">
+        <path d="M99 73c9-4 15-10 16-16" fill="none" stroke="#c74331" stroke-width="6.5" stroke-linecap="round"/>
+        <circle cx="115" cy="56" r="4.8" fill="#ea604a" stroke="#b93e2e" stroke-width="2"/>
+        ${rightProp}
+      </g>
+      <path d="M64 36c-14-7-33-4-41 13-10 19-2 45 14 56 9 7 20 8 27 5 8 4 21 2 29-5 16-11 23-37 12-56-9-16-27-19-41-13Z" fill="#ef5b43" stroke="#be3f2f" stroke-width="3.2"/>
+      <path d="M62 40c-9-7-20-6-27 2-8 10-10 29-4 43" fill="none" stroke="#ff8e75" stroke-width="5" stroke-linecap="round" opacity=".75"/>
+      <path d="M66 37c-4-11-1-19 8-25" fill="none" stroke="#24694c" stroke-width="7" stroke-linecap="round"/>
+      <path d="M65 42C53 36 46 27 48 19c9 0 15 7 18 16 3-11 13-18 23-17 0 10-8 18-18 22 10-2 20 1 25 9-10 4-23 1-30-7-9 10-22 12-33 6 7-7 18-11 32-6Z" fill="#2f8e64" stroke="#226648" stroke-width="2.2" stroke-linejoin="round"/>
+      ${brows}
+      ${eyes}
+      <ellipse cx="38" cy="80" rx="5.8" ry="3.4" fill="#ff9f8e" opacity="${expr === 'laugh' ? '.95' : '.82'}"/>
+      <ellipse cx="90" cy="80" rx="5.8" ry="3.4" fill="#ff9f8e" opacity="${expr === 'laugh' ? '.95' : '.82'}"/>
+      ${mouth}
+      ${showSweat ? '<path class="tomato-sweat" d="M97 46c3 5 4 8 4 10a4 4 0 1 1-8 0c0-2 1-5 4-10Z" fill="#7dd3fc" stroke="#2b7da3" stroke-width="1.5"/>' : ''}
+      ${expr === 'surprised' ? '<text x="103" y="34" font-size="20" font-weight="900" fill="#d9532f">!</text>' : ''}
+      ${expr === 'laugh' ? '<circle cx="24" cy="34" r="3" fill="#ffd452"/><circle cx="106" cy="32" r="3.4" fill="#ffd452"/><circle cx="112" cy="46" r="2.2" fill="#74c69d"/>' : ''}
+    </g>
+  </svg>`;
+}
+function mountTomato(el, mood = 'smile', options = {}) {
+  if (!el) return;
+  const key = `${mood}|${options.extraClass || ''}|${options.prop || ''}`;
+  if (el.dataset.tomatoKey === key) return;
+  el.dataset.tomatoKey = key;
+  el.innerHTML = tomatoSvg(mood, options);
+}
+function stepCompanionDefault() {
+  const t = state.timer || {};
+  if (currentTab === 'summary') return { mood: 'smile', text: 'Mình đi tìm bài nhé.' };
+  if (currentTab === 'priority') return { mood: 'focused', text: 'Bài nào làm trước nhỉ?' };
+  if (currentTab === 'prep') return { mood: 'smile', text: 'Lấy đủ đồ chưa, bạn nhỏ ơi?' };
+  if (currentTab === 'timer') {
+    if (t.phase === 'focus') return { mood: 'focused', text: 'Cà Chua đang chăm chú cùng con!' };
+    if (t.phase === 'break') return { mood: 'relaxed', text: 'Giờ nghỉ thư thái uống nước nhé!' };
+    if (t.phase === 'ready') return { mood: 'surprised', text: 'Quay lại bàn học cùng mình nào!' };
+    return { mood: 'smile', text: 'Sẵn sàng bấm Start học thôi!' };
+  }
+  if (currentTab === 'break') return { mood: 'relaxed', text: 'Nghỉ thư thái uống nước nhé!' };
+  if (currentTab === 'journal') return { mood: 'focused', text: 'Hôm nay con thấy thế nào?' };
+  if (currentTab === 'reward') return { mood: 'laugh', text: 'Chúc mừng con cố gắng hôm nay!' };
+  if (currentTab === 'agreement') return { mood: 'smile', text: 'Cả nhà cùng bàn bạc nhé!' };
+  if (currentTab === 'library') return { mood: 'relaxed', text: 'Đọc truyện thư giãn cùng mình nhé!' };
+  if (currentTab === 'wardrobe') return { mood: 'smile', text: 'Chọn đồ mới cho Cà Chua nha!' };
+  if (currentTab === 'parent') return { mood: 'smile', text: 'Cùng bố mẹ xem lại bài nhé!' };
+  return { mood: 'smile', text: 'Cùng Cà Chua học thật vui!' };
+}
+function renderCompanion() {
+  const wrap = $('#tomatoCompanion');
+  const bubble = $('#tomatoCompanionBubble');
+  const face = $('#tomatoCompanionFace');
+  if (!wrap || !bubble || !face) return;
+  const greetingOpen = !$('#greetingOverlay')?.classList.contains('hidden');
+  wrap.classList.toggle('hidden', greetingOpen);
+  const active = companionOverride || stepCompanionDefault();
+  bubble.textContent = active.text;
+  bubble.classList.toggle('is-alert', active.kind === 'alert' || active.mood === 'surprised');
+  bubble.classList.toggle('is-praise', active.kind === 'praise' || active.mood === 'laugh');
+  mountTomato(face, active.mood, { prop: active.mood === 'relaxed' ? 'cup' : '' });
+}
+function showCompanionMessage(text, mood = 'smile', kind = 'info', durationMs = 4200) {
+  companionOverride = { text, mood, kind };
+  clearTimeout(companionTimer);
+  renderCompanion();
+  companionTimer = setTimeout(() => {
+    companionOverride = null;
+    renderCompanion();
+  }, durationMs);
+}
+function todayEarnedStars() {
+  const today = todayISO();
+  return state.tasks.filter((task) => task.done && completedDay(task) === today).length;
+}
+function renderTodayStars() {
+  const el = $('#todayStarsCount');
+  if (el) el.textContent = String(todayEarnedStars());
+}
+function launchConfetti() {
+  const layer = $('#confettiLayer');
+  if (!layer) return;
+  const colors = ['#ef5b43', '#ffd452', '#2f8e64', '#56b4e9', '#f48fb1', '#a8d59b'];
+  const fragment = document.createDocumentFragment();
+  for (let i = 0; i < 56; i++) {
+    const piece = document.createElement('span');
+    piece.className = 'confetti-piece';
+    const size = 7 + Math.random() * 7;
+    piece.style.left = `${Math.random() * 100}vw`;
+    piece.style.width = `${size}px`;
+    piece.style.height = `${size * (0.6 + Math.random() * 0.8)}px`;
+    piece.style.background = colors[i % colors.length];
+    piece.style.setProperty('--dx', `${(Math.random() - 0.5) * 220}px`);
+    piece.style.setProperty('--rot', `${(Math.random() > 0.5 ? 1 : -1) * (360 + Math.random() * 540)}deg`);
+    piece.style.animationDuration = `${1.7 + Math.random() * 1.1}s`;
+    piece.style.animationDelay = `${Math.random() * 0.25}s`;
+    fragment.appendChild(piece);
+    setTimeout(() => piece.remove(), 3100);
+  }
+  layer.appendChild(fragment);
+}
+function flyStarToHeader(originEl = null) {
+  const badge = $('#todayStarsBadge');
+  if (!badge) return;
+  const target = badge.getBoundingClientRect();
+  const originRect = originEl?.getBoundingClientRect?.();
+  const startX = originRect && originRect.width ? originRect.left + originRect.width / 2 : window.innerWidth / 2;
+  const startY = originRect && originRect.height ? originRect.top + originRect.height / 2 : window.innerHeight * 0.52;
+  const endX = target.left + target.width / 2;
+  const endY = target.top + target.height / 2;
+  const star = document.createElement('div');
+  star.className = 'flying-star';
+  star.textContent = '⭐';
+  star.style.left = `${startX - 16}px`;
+  star.style.top = `${startY - 16}px`;
+  document.body.appendChild(star);
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      star.style.transform = `translate3d(${endX - startX}px, ${endY - startY}px, 0) scale(.65) rotate(360deg)`;
+      star.style.opacity = '.2';
+    });
+  });
+  setTimeout(() => {
+    star.remove();
+    badge.classList.add('is-star-pop');
+    setTimeout(() => badge.classList.remove('is-star-pop'), 450);
+  }, 850);
+}
+function celebrateTaskCompletion(originEl = null) {
+  unlockAudio();
+  warningChime();
+  setTimeout(bell, 160);
+  launchConfetti();
+  flyStarToHeader(originEl);
+  showCompanionMessage('Hoan hô! Cà Chua cười thật to vì sự cố gắng của con!', 'laugh', 'praise', 4500);
+  const avatar = $('#heroTomatoAvatar');
+  const bubble = $('#heroTomatoBubble');
+  if (avatar && bubble) {
+    bubble.textContent = 'Hoan hô! Con vừa hoàn thành thêm một bài thật chăm chỉ! ⭐';
+    mountTomato(avatar, 'laugh', { prop: 'trophy' });
+  }
+}
+function triggerTomatoPraise(key, repeatable = false) {
+  const pool = PRAISE_POOLS[key];
+  if (!pool?.length) return false;
+  state.daily.praisedMilestones ||= [];
+  if (!repeatable && state.daily.praisedMilestones.includes(key)) return false;
+  if (!repeatable) state.daily.praisedMilestones.push(key);
+  state.praiseCounters ||= { sources_complete: 0, first_task: 0, focus_25m: 0, return_on_time: 0, all_done_before_2130: 0 };
+  const idx = Number(state.praiseCounters[key]) || 0;
+  const message = pool[idx % pool.length];
+  state.praiseCounters[key] = (idx + 1) % pool.length;
+  persist();
+  showCompanionMessage(message, 'laugh', 'praise', 5800);
+  const avatar = $('#heroTomatoAvatar');
+  const bubble = $('#heroTomatoBubble');
+  if (avatar && bubble) {
+    bubble.textContent = message;
+    mountTomato(avatar, 'laugh', { prop: 'trophy' });
+  }
+  return true;
+}
+function checkSourcesMilestone(wasResolved) {
+  if (!wasResolved && sourcesResolved()) {
+    triggerTomatoPraise('sources_complete', false);
+  }
+}
+function renderHeroStepDots() {
+  const wrap = $('#heroStepDots');
+  if (!wrap) return;
+  const steps = [
+    ['summary', '1', '🗂️', 'Tìm bài'],
+    ['priority', '2', '🏁', 'Chặng đua'],
+    ['prep', '3', '🎒', 'Chuẩn bị'],
+    ['timer', '4', '🍅', 'Học bài'],
+    ['break', '5', '☕', 'Giờ nghỉ'],
+    ['journal', '6', '📔', 'Nhật ký'],
+    ['reward', '7', '🏆', 'Nhận quà']
+  ];
+  const activeIdx = Math.max(0, steps.findIndex(([id]) => id === currentTab));
+  wrap.innerHTML = steps.map(([id, num, ico, label], idx) => {
+    const done = idx < activeIdx || (id === 'summary' && sourcesResolved()) || (id === 'prep' && prepStatus().allGlobalReady && idx <= activeIdx) || (id === 'journal' && Boolean(state.daily.journal?.entry)) || (id === 'reward' && Boolean(state.daily.rewardOutcome));
+    const active = id === currentTab;
+    return `<span class="hero-step-dot ${active ? 'is-active' : done ? 'is-done' : ''}" title="Bước ${num}: ${esc(label)}"><i>${done && !active ? '✓' : ico}</i><span>${esc(label)}</span></span>`;
+  }).join('');
+}
+function renderHeroTomato() {
+  const avatar = $('#heroTomatoAvatar');
+  const bubble = $('#heroTomatoBubble');
+  if (!avatar || !bubble) return;
+  const [mood, line] = HERO_TOMATO_LINES[heroTomatoIndex % HERO_TOMATO_LINES.length];
+  bubble.textContent = line;
+  mountTomato(avatar, mood, { prop: mood === 'relaxed' ? 'cup' : mood === 'laugh' ? 'trophy' : '' });
+  renderHeroStepDots();
+}
 function setCaptureReading(reading) {
   captureImagePending = reading;
   $('#captureContinue').disabled = reading;
@@ -157,12 +642,14 @@ function closeGreeting() {
   const overlay = $('#greetingOverlay');
   if (overlay.classList.contains('hidden') || overlay.classList.contains('is-leaving')) return;
   overlay.classList.add('is-leaving');
-  setTimeout(() => { overlay.classList.add('hidden'); document.body.classList.remove('greeting-active'); $('#addTaskTop').focus(); }, 300);
+  setTimeout(() => { overlay.classList.add('hidden'); document.body.classList.remove('greeting-active'); renderCompanion(); $('#addTaskTop').focus(); }, 300);
 }
 function showGreeting() {
   const overlay = $('#greetingOverlay');
+  mountTomato($('#greetingTomatoSlot'), 'smile');
   overlay.classList.remove('hidden', 'is-leaving');
   document.body.classList.add('greeting-active');
+  renderCompanion();
   $('#greetingEnter').focus();
   greetingVoiceTimer = setTimeout(() => speakGreeting(false), 1150);
 }
@@ -172,10 +659,21 @@ function persist() {
   catch { $('#storageWarning').textContent = 'Trình duyệt chưa lưu được dữ liệu. Hãy kiểm tra dung lượng hoặc chế độ duyệt riêng tư trước khi đóng trang.'; $('#storageWarning').classList.remove('hidden'); return false; }
 }
 function ensureToday() {
-  if (state.daily.date !== todayISO()) { state.daily = { date: todayISO(), sources: [], sourceStatus: {}, materials: [], prepBasics: [], effort: '', studyStartedAt: null, finishedAt: null }; persist(); return true; }
+  if (state.daily.date !== todayISO()) { state.daily = { date: todayISO(), sources: [], sourceStatus: {}, materials: [], prepBasics: [], effort: '', parentAlerts: [], journal: { mood: '', entry: '', updatedAt: null }, rewardOutcome: null, praisedMilestones: [], studyStartedAt: null, finishedAt: null }; persist(); return true; }
   return false;
 }
-function toast(message) { const el = $('#toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3000); }
+function toast(message, options = {}) {
+  const text = String(message || '').trim();
+  if (!text) return;
+  let mood = options.mood;
+  if (!mood) {
+    if (/trước nhé|chưa |lỗi|bắt buộc|tích đủ|khóa|cần giữ|cần ít nhất|không hỗ trợ|chọn ảnh|hết hạn|nhập /i.test(text)) mood = 'surprised';
+    else if (/hoan hô|tuyệt vời|chúc mừng|🎉|🏆|⭐|khen/i.test(text)) mood = 'laugh';
+    else mood = 'smile';
+  }
+  const kind = options.kind || (mood === 'surprised' ? 'alert' : mood === 'laugh' ? 'praise' : 'info');
+  showCompanionMessage(text, mood, kind, options.durationMs || 4200);
+}
 function uid() { return globalThis.crypto?.randomUUID?.() || `task-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
 
 function isOverdue(task) {
@@ -187,14 +685,33 @@ function isOverdue(task) {
   const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   return hhmm > task.dueTime;
 }
+function diffDays(fromISO, toISO) {
+  if (!validDate(fromISO) || !validDate(toISO)) return null;
+  const [y1, m1, d1] = fromISO.split('-').map(Number);
+  const [y2, m2, d2] = toISO.split('-').map(Number);
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+}
+function daysUntilDue(task) {
+  return task?.due ? diffDays(todayISO(), task.due) : null;
+}
 function isTodayTask(task) {
   const today = todayISO();
   if (task.done) return completedDay(task) === today || task.plan === today || task.due === today;
-  return (!task.plan && !task.due) || (task.plan && task.plan <= today) || (task.due && task.due <= addDays(today, 1));
+  const days = daysUntilDue(task);
+  if (days !== null) {
+    if (days <= 1) return true;
+    return task.plan === today;
+  }
+  return !task.plan || task.plan <= today;
 }
 function carryoverSince(task) {
   if (task.done) return null;
   const today = todayISO();
+  const days = daysUntilDue(task);
+  if (days !== null) {
+    if (days < 0) return task.due;
+    if (days >= 2) return null;
+  }
   if (task.plan && task.plan < today) return task.plan;
   if (task.due && task.due < today) return task.due;
   if (!task.plan && !task.due && task.createdAt) {
@@ -206,17 +723,25 @@ function carryoverSince(task) {
   }
   return null;
 }
+function openRequiredTodayTasks() {
+  return state.tasks.filter((task) => !task.done && task.required !== false && isTodayTask(task));
+}
+function isTaskLocked(task) {
+  if (!task || task.done) return false;
+  if (task.required !== false && isTodayTask(task)) return false;
+  return openRequiredTodayTasks().length > 0;
+}
 function taskRank(task) {
   if (task.done) return 100;
   const today = todayISO();
-  const optionalOffset = task.required === false ? 20 : 0;
-  if (isOverdue(task)) return optionalOffset;
-  if (task.due === today) return optionalOffset + 1;
-  if (carryoverSince(task)) return optionalOffset + 2;
-  if (task.due === addDays(today, 1)) return optionalOffset + 3;
-  if (task.plan === today) return optionalOffset + 4;
-  if (!task.due) return optionalOffset + 5;
-  return optionalOffset + 6;
+  const tierOffset = task.required === false ? 20 : isTodayTask(task) ? 0 : 40;
+  if (isOverdue(task)) return tierOffset;
+  if (task.due === today) return tierOffset + 1;
+  if (carryoverSince(task)) return tierOffset + 2;
+  if (task.due === addDays(today, 1)) return tierOffset + 3;
+  if (task.plan === today) return tierOffset + 4;
+  if (!task.due) return tierOffset + 5;
+  return tierOffset + 6;
 }
 function sortTasks(tasks) {
   return [...tasks].sort((a, b) => taskRank(a) - taskRank(b) || (a.due || '9999').localeCompare(b.due || '9999') || (a.plan || '9999').localeCompare(b.plan || '9999') || a.title.localeCompare(b.title, 'vi'));
@@ -251,29 +776,57 @@ function makeStudyAdvice(task) {
   const minutes = Math.max(1, Math.round(elapsed / 60000));
   const yesterday = addDays(day, -1);
   const previous = subject && state.tasks.filter((item) => item.id !== task.id && item.done && completedDay(item) === yesterday && studySubject(item).toLocaleLowerCase('vi') === subject.toLocaleLowerCase('vi') && (Number(item.studyMsByDay?.[yesterday]) || 0) >= 60 * 1000).sort((a, b) => String(b.completedAt || '').localeCompare(String(a.completedAt || '')))[0];
-  const saved = previous ? Number(previous.studyMsByDay[yesterday]) - elapsed : 0;
-  if (saved >= 5 * 60 * 1000) return `🍅 Hôm nay con làm bài ${subject} trong ${minutes} phút, nhanh hơn bài ${subject} hôm qua ${Math.round(saved / 60000)} phút! Giỏi lắm! ${check}`;
+  if (previous) return `🍅 Con đã kiên trì tập trung ${minutes} phút cho bài ${subject} giống như hôm qua, rất đều đặn và chăm chỉ! ${check}`;
   return `🍅 Con đã tập trung ${minutes} phút${subject ? ` cho bài ${subject}` : ' cho bài này'}. Cà chua thấy con rất cố gắng! ${check}`;
 }
 function taskBadges(task) {
-  if (task.done) return `<span class="badge badge-done">Đã xong</span>${task.rewardChoice === 'app' ? '<span class="badge">⭐ Đã nhận sao</span>' : task.rewardChoice === 'mom' ? `<span class="badge">${task.momRewardedAt ? '💚 Mẹ đã thưởng' : '💌 Đợi mẹ xem'}</span>` : ''}`;
+  if (task.done) {
+    const doneTime = task.completedAt ? new Date(task.completedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '';
+    return `<span class="badge badge-done">✓ Đã xong${doneTime ? ` · ${doneTime}` : ''}</span>${task.rewardChoice === 'app' ? '<span class="badge">⭐ Đã nhận sao</span>' : task.rewardChoice === 'mom' ? `<span class="badge">${task.momRewardedAt ? '💚 Mẹ đã thưởng' : '💌 Chờ bố mẹ'}</span>` : ''}`;
+  }
   const today = todayISO();
+  const days = daysUntilDue(task);
   const badges = [];
-  if (isOverdue(task)) badges.push('<span class="badge badge-urgent">Quá hạn · còn việc</span>');
-  else if (task.due === today) badges.push('<span class="badge badge-urgent">Cần xong hôm nay</span>');
-  else if (task.due === addDays(today, 1)) badges.push('<span class="badge badge-soon">Cần xong ngày mai</span>');
+  if (state.timer.taskId === task.id && ['focus', 'break', 'ready', 'paused'].includes(state.timer.phase)) {
+    badges.push('<span class="badge badge-active">🍅 Đang học</span>');
+  }
+  if (isOverdue(task)) badges.push(`<span class="badge badge-urgent">⏰ ${days !== null && days < 0 ? `Quá hạn ${Math.abs(days)} ngày` : 'Quá hạn'}</span>`);
+  else if (days === 0) badges.push('<span class="badge badge-urgent">🔥 Nộp hôm nay</span>');
+  else if (days === 1) badges.push('<span class="badge badge-urgent">⚡ Còn 1 ngày · Làm hôm nay</span>');
+  else if (days !== null && days >= 2) badges.push(`<span class="badge badge-soon">📅 Còn ${days} ngày</span>`);
+  else if (!task.due) badges.push('<span class="badge badge-unknown">❓ Hỏi hạn nộp</span>');
   const carryover = carryoverSince(task);
-  if (carryover) badges.push(`<span class="badge badge-urgent">Làm bù từ ${dateLabel(carryover)}</span>`);
-  else if (task.plan === today && task.due !== today) badges.push('<span class="badge badge-soon">Con định làm hôm nay</span>');
-  if (!task.due) badges.push('<span class="badge badge-unknown">Cần hỏi hạn</span>');
-  if (task.required === false) badges.push('<span class="badge">Khuyến khích · làm sau</span>');
-  else badges.push('<span class="badge badge-required">Bắt buộc</span>');
-  return badges.join('');
+  if (carryover && badges.length < 2) badges.push(`<span class="badge badge-urgent">↪ Làm bù</span>`);
+  if (isTaskLocked(task)) badges.push('<span class="badge badge-locked">🔒 Mở sau khi xong bắt buộc</span>');
+  else if (task.required === false && badges.length < 2) badges.push('<span class="badge">⭐ Khuyến khích</span>');
+  else if (isTodayTask(task) && badges.length < 2) badges.push('<span class="badge badge-required">🔥 Bắt buộc</span>');
+  return badges.slice(0, 2).join('');
 }
 function taskHTML(task) {
-  const meta = [task.subject, TYPE_LABELS[task.type] || 'Việc học', sourceName(task.source), `Hạn: ${dateLabel(task.due)}${task.dueTime ? ` lúc ${esc(task.dueTime)}` : ''}`, task.plan ? `Ngày làm: ${dateLabel(task.plan)}` : null].filter(Boolean);
-  const href = validUrl(task.url) && task.url ? `<a class="task-link" href="${esc(task.url)}" target="_blank" rel="noopener noreferrer">↗ Mở link cô giao</a>` : '';
-  return `<article class="task ${task.done ? 'is-done' : ''}"><input class="task-checkbox" type="checkbox" data-action="toggle" data-id="${esc(task.id)}" aria-label="${task.done ? 'Chuyển về chưa xong' : 'Đánh dấu đã xong'}: ${esc(task.title)}" ${task.done ? 'checked' : ''}><div class="task-main"><p class="task-title">${esc(task.title)}</p><div class="task-meta">${meta.map((x) => `<span>${esc(x)}</span>`).join('')}</div><div class="task-badges">${taskBadges(task)}</div>${task.materials ? `<p class="task-note">🎒 Cần: ${esc(task.materials)}</p>` : ''}${task.note ? `<p class="task-note">${esc(task.note)}</p>` : ''}${task.done && task.studyAdvice ? `<p class="task-advice task-advice-inline">${esc(task.studyAdvice)}</p>` : ''}${href}</div><div class="task-actions">${task.done ? (!task.rewardChoice ? `<button class="button button-primary button-small" type="button" data-action="reward" data-id="${esc(task.id)}">🎁 Chọn thưởng</button>` : '') : `<button class="button button-quiet button-small" type="button" data-action="focus" data-id="${esc(task.id)}">Học bài này</button>`}${task.evidenceText || taskImage(task) ? `<button class="button button-text button-small" type="button" data-action="evidence" data-id="${esc(task.id)}">Xem nội dung gốc</button>` : ''}<button class="button button-text button-small" type="button" data-action="edit" data-id="${esc(task.id)}">Sửa</button><button class="button button-text button-small" type="button" data-action="delete" data-id="${esc(task.id)}">Xóa</button></div></article>`;
+  const locked = isTaskLocked(task);
+  const canStart = prepStatus().allGlobalReady;
+  const subj = studySubject(task);
+  const metaParts = [
+    subj ? `${subjectIcon(subj)} ${subj}` : TYPE_LABELS[task.type] || 'Bài học',
+    sourceName(task.source),
+    task.due ? `Hạn ${dateLabel(task.due)}${task.dueTime ? ` (${esc(task.dueTime)})` : ''}` : null
+  ].filter(Boolean);
+  const href = validUrl(task.url) && task.url ? `<a class="task-link" href="${esc(task.url)}" target="_blank" rel="noopener noreferrer">↗ Mở link bài</a>` : '';
+  return `<article class="task ${task.done ? 'is-done' : ''} ${locked ? 'is-locked' : ''}"><input class="task-checkbox" type="checkbox" data-action="toggle" data-id="${esc(task.id)}" aria-label="${task.done ? 'Chuyển về chưa xong' : locked ? 'Đang khóa — cần xong bài bắt buộc trước' : 'Đánh dấu đã xong'}: ${esc(task.title)}" ${task.done ? 'checked' : ''} ${locked ? 'disabled' : ''}><div class="task-main"><p class="task-title">${locked ? '🔒 ' : ''}${esc(task.title)}</p><div class="task-meta">${metaParts.map((x) => `<span>${esc(x)}</span>`).join('<span class="meta-dot" aria-hidden="true">·</span>')}</div><div class="task-badges">${taskBadges(task)}</div>${task.materials ? `<p class="task-note">🎒 Đồ cần: ${esc(task.materials)}</p>` : ''}${task.note ? `<p class="task-note">${esc(task.note)}</p>` : ''}${task.done && task.studyAdvice ? `<p class="task-advice task-advice-inline">${esc(task.studyAdvice)}</p>` : ''}${href}</div><div class="task-actions">${task.done ? (!task.rewardChoice ? `<button class="button button-primary button-small" type="button" data-action="reward" data-id="${esc(task.id)}">🎁 Nhận sao</button>` : '') : `<button class="button ${canStart && !locked ? 'button-primary' : 'button-quiet'} button-small" type="button" data-action="focus" data-id="${esc(task.id)}" ${locked ? 'disabled title="Hoàn thành hết bài bắt buộc hôm nay để mở khóa"' : ''}>${locked ? '🔒 Chờ mở' : canStart ? '▶ Học ngay!' : '🎒 Chuẩn bị'}</button>`}<div class="task-sub-actions">${task.evidenceText || taskImage(task) ? `<button class="button button-text button-small" type="button" data-action="evidence" data-id="${esc(task.id)}" title="Xem đề gốc">👁 Xem</button>` : ''}<button class="button button-text button-small" type="button" data-action="edit" data-id="${esc(task.id)}" title="Sửa bài">✏️ Sửa</button><button class="button button-text button-small" type="button" data-action="delete" data-id="${esc(task.id)}" title="Xóa bài">🗑</button></div></div></article>`;
+}
+function subjectDailyMaterials(subject) {
+  const name = String(subject || '').trim();
+  const found = SUBJECT_DAILY_MATERIALS.find((entry) => entry.match.test(name));
+  const list = found ? found.items : DEFAULT_DAILY_MATERIALS;
+  return list.map((item) => ({ key: item.toLocaleLowerCase('vi'), name: item }));
+}
+function subjectPrepMaterials(subject, tasks = []) {
+  const unique = new Map();
+  subjectDailyMaterials(subject).forEach(({ key, name }) => { if (!unique.has(key)) unique.set(key, name); });
+  tasks.forEach((task) => {
+    taskMaterialItems(task).forEach(({ key, name }) => { if (!unique.has(key)) unique.set(key, name); });
+  });
+  return [...unique].map(([key, name]) => ({ key, name }));
 }
 function taskMaterialItems(task) {
   return String(task.materials || '').split(/[,;\n]/).map((name) => name.trim()).filter(Boolean).map((name) => ({ key: name.toLocaleLowerCase('vi'), name }));
@@ -281,9 +834,16 @@ function taskMaterialItems(task) {
 function materialItems() {
   const unique = new Map();
   state.tasks.filter(isTodayTask).forEach((task) => {
+    const subject = studySubject(task) || 'Chưa ghi môn';
+    subjectDailyMaterials(subject).forEach(({ key, name }) => { if (!unique.has(key)) unique.set(key, name); });
     taskMaterialItems(task).forEach(({ key, name }) => { if (!unique.has(key)) unique.set(key, name); });
   });
   return [...unique].map(([key, name]) => ({ key, name }));
+}
+function isAllowedMaterialKey(key) {
+  if (materialItems().some((item) => item.key === key)) return true;
+  const presets = [...SUBJECT_DAILY_MATERIALS.flatMap((entry) => entry.items), ...DEFAULT_DAILY_MATERIALS];
+  return presets.some((item) => item.toLocaleLowerCase('vi') === key);
 }
 function renderSources() {
   $('#sourceList').innerHTML = CHECK_SOURCES.map(([id, name]) => `<label class="check-row ${state.daily.sources.includes(id) ? 'checked' : ''}"><input type="checkbox" data-source="${id}" ${state.daily.sources.includes(id) ? 'checked' : ''}><span class="check-text">${esc(name)}</span></label>`).join('');
@@ -295,9 +855,11 @@ function renderSources() {
 }
 function updateSourceCheck(id, checked) {
   if (!CHECK_SOURCES.some(([sourceId]) => sourceId === id)) return;
+  const wasResolved = sourcesResolved();
   if (checked) state.daily.sourceStatus[id] = 'seen'; else delete state.daily.sourceStatus[id];
   state.daily.sources = checked ? [...new Set([...state.daily.sources, id])] : state.daily.sources.filter((sourceId) => sourceId !== id);
   persist(); render();
+  checkSourcesMilestone(wasResolved);
 }
 function sourceStatus(id) { return state.daily.sourceStatus?.[id] || (state.daily.sources.includes(id) ? 'seen' : 'unchecked'); }
 function sourceHasTask(group) { return state.tasks.some((task) => group.sources.includes(task.source) && (!task.done || completedDay(task) === todayISO())); }
@@ -310,6 +872,22 @@ function setSourceStatus(id, status) {
   state.daily.sources = [...new Set([...state.daily.sources, id])];
   persist(); render();
 }
+function handleSourceStatusChoice(id, status) {
+  const group = SOURCE_GROUPS.find((item) => item.id === id);
+  if (!group || !['has', 'none', 'off'].includes(status) || (status === 'off' && group.section !== 'extra')) return;
+  const wasResolved = sourcesResolved();
+  setSourceStatus(id, status);
+  if ($('#sourceDetailDialog').open) $('#sourceDetailDialog').close();
+  if (status === 'has' && !sourceHasTask(group)) {
+    openCaptureDialog(group.addSource || id);
+    return;
+  }
+  setTab('summary');
+  if (status === 'none') toast(`Đã chọn “Không có bài” cho ${group.title}.`);
+  else if (status === 'off') toast(`Đã chọn “Hôm nay nghỉ” cho ${group.title}.`);
+  else toast(`Đã xác nhận “Có bài” ở ${group.title}.`);
+  checkSourcesMilestone(wasResolved);
+}
 function renderMaterials() {
   const items = materialItems();
   const checked = items.filter(({ key }) => state.daily.materials.includes(key)).length;
@@ -317,7 +895,7 @@ function renderMaterials() {
   $('#materialList').innerHTML = items.length ? items.map(({ key, name }) => `<label class="check-row ${state.daily.materials.includes(key) ? 'checked' : ''}"><input type="checkbox" data-material="${esc(key)}" ${state.daily.materials.includes(key) ? 'checked' : ''}><span class="check-text">${esc(name)}</span></label>`).join('') : '<div class="empty"><strong>Chưa có đồ riêng cần chuẩn bị</strong>Thêm đồ vào từng việc nếu bài đó cần nhé.</div>';
 }
 function updateMaterialCheck(key, checked) {
-  if (!materialItems().some((item) => item.key === key)) return;
+  if (!isAllowedMaterialKey(key)) return;
   state.daily.materials = checked ? [...new Set([...state.daily.materials, key])] : state.daily.materials.filter((item) => item !== key);
   persist(); render();
 }
@@ -352,16 +930,27 @@ function renderSummary() {
   const tonight = state.tasks.filter(isTodayTask);
   const open = tonight.filter((task) => !task.done);
   const missing = SOURCE_GROUPS.length - resolved;
-  $('#summaryStats').innerHTML = `<div class="stat ${missing ? 'stat-warn' : 'stat-good'}"><span class="stat-value">${resolved}/${SOURCE_GROUPS.length}</span><span class="stat-label">nguồn đã xem</span></div><div class="stat"><span class="stat-value">${tonight.length}</span><span class="stat-label">bài trong kế hoạch tối nay</span></div><div class="stat ${open.length ? 'stat-warn' : 'stat-good'}"><span class="stat-value">${open.length}</span><span class="stat-label">bài tối nay chưa xong</span></div>`;
+  const dots = SOURCE_GROUPS.map((group) => `<i class="summary-dot ${sourceResolved(group) ? 'done' : ''}" title="${esc(group.title)}"></i>`).join('');
+  $('#summaryStats').innerHTML = `<div class="stat ${missing ? 'stat-warn' : 'stat-good'}"><span class="stat-value">${resolved}/${SOURCE_GROUPS.length}</span><span class="stat-label">ô đã kiểm tra</span><div class="summary-dots" aria-hidden="true">${dots}</div></div><div class="stat"><span class="stat-value">${tonight.length}</span><span class="stat-label">bài hôm nay</span></div><div class="stat ${open.length ? 'stat-warn' : 'stat-good'}"><span class="stat-value">${open.length}</span><span class="stat-label">bài cần làm</span></div>`;
   const notice = $('#summaryNotice');
   const unrecorded = SOURCE_GROUPS.filter((group) => sourceStatus(group.id) === 'has' && !sourceHasTask(group));
-  notice.textContent = unrecorded.length ? `Con đã chọn “Có bài” ở ${unrecorded.map((group) => group.title).join(', ')}. Bấm “Nhập bài” để không quên nhé!` : missing ? `Còn ${missing} nơi chưa xem. Không có bài thì chọn “Không có bài”; lớp học thêm nghỉ thì chọn “Hôm nay nghỉ”.` : 'Đã xem đủ 7 nguồn. Mình cùng xếp thứ tự bài nhé!';
+  notice.textContent = unrecorded.length ? `📝 Chạm “Nhập bài” cho ${unrecorded.map((group) => group.title).join(', ')} nhé!` : missing ? `👉 Còn ${missing} ô màu xám chưa xem. Chạm từng ô để kiểm tra nhé!` : '🎉 Đã xem đủ 7 ô! Bấm nút xanh bên dưới để vào Chặng đua nào!';
   notice.classList.toggle('summary-notice-good', missing === 0);
-  const labelFor = (group) => { const status = sourceStatus(group.id); if (status === 'has') return sourceHasTask(group) ? '✓ Có bài · đã ghi' : '⚠ Có bài · chưa ghi'; if (status === 'none') return '✓ Không có bài'; if (status === 'off') return '✓ Hôm nay nghỉ'; if (status === 'seen') return '✓ Đã xem'; return '○ Chưa kiểm tra'; };
-  const tile = (group) => `<button class="source-tile ${sourceResolved(group) ? 'source-tile-done' : ''}" type="button" data-open-source-group="${group.id}"><span class="source-tile-icon ${group.iconClass}" aria-hidden="true">${group.icon}</span><strong>${esc(group.title)}</strong><span>${labelFor(group)}</span><small>Xem bài ở đây →</small></button>`;
-  $('#summarySources').innerHTML = `<section class="source-section"><div class="source-section-heading"><h3>🏫 Bài tập trên lớp</h3><span class="count-pill">4 nguồn</span></div><div class="source-section-grid">${SOURCE_GROUPS.filter((group) => group.section === 'class').map(tile).join('')}</div></section><section class="source-section"><div class="source-section-heading"><h3>📚 Bài tập học thêm</h3><span class="count-pill">3 lớp</span></div><div class="source-section-grid">${SOURCE_GROUPS.filter((group) => group.section === 'extra').map(tile).join('')}</div></section>`;
-  $('#summaryNext').disabled = missing > 0;
-  ['priority', 'prep', 'timer'].forEach((tab) => { const button = $(`.tab[data-tab="${tab}"]`); button.disabled = missing > 0; button.setAttribute('aria-disabled', String(missing > 0)); });
+  const labelFor = (group) => {
+    const status = sourceStatus(group.id);
+    if (status === 'has') return sourceHasTask(group) ? '✅ Có bài · Đã ghi' : '📝 Có bài · Chạm ghi';
+    if (status === 'none') return '😌 Không có bài';
+    if (status === 'off') return '🌴 Hôm nay nghỉ';
+    if (status === 'seen') return '✅ Đã xem';
+    return '❓ Chạm để xem';
+  };
+  const tile = (group) => `<button class="source-tile ${sourceResolved(group) ? 'source-tile-done' : ''}" type="button" data-open-source-group="${group.id}"><div class="source-tile-top"><span class="source-tile-icon ${group.iconClass}" aria-hidden="true">${group.icon}</span><span class="source-tile-state">${labelFor(group)}</span></div><strong>${esc(group.title)}</strong></button>`;
+  $('#summarySources').innerHTML = `<section class="source-section"><div class="source-section-heading"><h3>🏫 Ở trên lớp</h3><span class="count-pill">4 ô</span></div><div class="source-section-grid">${SOURCE_GROUPS.filter((group) => group.section === 'class').map(tile).join('')}</div></section><section class="source-section"><div class="source-section-heading"><h3>📚 Lớp học thêm</h3><span class="count-pill">3 ô</span></div><div class="source-section-grid">${SOURCE_GROUPS.filter((group) => group.section === 'extra').map(tile).join('')}</div></section>`;
+  const nextBtn = $('#summaryNext');
+  nextBtn.disabled = false;
+  nextBtn.classList.toggle('button-locked', missing > 0);
+  nextBtn.setAttribute('aria-disabled', String(missing > 0));
+  ['priority', 'prep', 'timer'].forEach((tab) => { const button = $(`.tab[data-tab="${tab}"]`); button.disabled = false; button.classList.toggle('tab-locked', missing > 0); button.setAttribute('aria-disabled', String(missing > 0)); });
   if ($('#sourceDetailDialog').open) renderSourceDetail();
 }
 function renderSourceDetail() {
@@ -371,11 +960,11 @@ function renderSourceDetail() {
   $('#sourceDetailIcon').textContent = group.icon;
   $('#sourceDetailIcon').className = `source-tile-icon ${group.iconClass}`;
   const status = sourceStatus(group.id);
-  const options = [['has', 'Có bài'], ['none', 'Không có bài'], ...(group.section === 'extra' ? [['off', 'Hôm nay nghỉ']] : [])];
-  $('#sourceDetailChecks').innerHTML = options.map(([value, label]) => `<label class="source-status-choice ${status === value ? 'selected' : ''}"><input type="radio" name="sourceStatus" value="${value}" data-status-source="${group.id}" ${status === value ? 'checked' : ''}><span>${label}</span></label>`).join('');
-  $('#sourceDetailHint').textContent = status === 'has' && !sourceHasTask(group) ? 'Có bài rồi! Bấm “Nhập bài” để cà chua nhớ giúp con.' : status === 'none' ? 'Đã xem rồi, hôm nay không có bài ở đây.' : status === 'off' ? 'Hôm nay lớp này nghỉ. Cà chua đã nhớ rồi!' : status === 'seen' ? 'Con đã xem nơi này. Hãy chọn lại nếu hôm nay có thay đổi nhé.' : 'Xem nơi cô giao bài, rồi chọn một kết quả nhé.';
+  const options = [['has', '📝', 'Có bài tập'], ['none', '😌', 'Không có bài'], ...(group.section === 'extra' ? [['off', '🌴', 'Hôm nay nghỉ']] : [])];
+  $('#sourceDetailChecks').innerHTML = options.map(([value, ico, label]) => `<label class="source-status-choice ${status === value ? 'selected' : ''}"><input type="radio" name="sourceStatus" value="${value}" data-status-source="${group.id}" data-was-checked="${status === value ? 'true' : 'false'}" ${status === value ? 'checked' : ''}><span class="choice-ico" aria-hidden="true">${ico}</span><strong>${label}</strong></label>`).join('');
+  $('#sourceDetailHint').textContent = status === 'has' && !sourceHasTask(group) ? '📝 Có bài rồi! Bấm “+ Nhập bài” để ghi lại nhé.' : status === 'none' ? '😌 Đã ghi nhớ: hôm nay không có bài ở đây.' : status === 'off' ? '🌴 Hôm nay lớp này nghỉ!' : status === 'seen' ? '✅ Đã xem nơi này.' : '👉 Chạm 1 trong các ô ở trên nhé.';
   const tasks = sortTasks(state.tasks.filter((task) => group.sources.includes(task.source) && (!task.done || completedDay(task) === todayISO())));
-  $('#sourceDetailTasks').innerHTML = tasks.length ? tasks.map(taskHTML).join('') : '<p class="muted">Chưa ghi bài từ nguồn này. Nếu cô không giao bài, con vẫn có thể đánh dấu đã xem.</p>';
+  $('#sourceDetailTasks').innerHTML = tasks.length ? tasks.map(taskHTML).join('') : '<p class="muted">Chưa có bài nào được ghi ở đây.</p>';
 }
 function openSourceDetail(id) {
   if (!SOURCE_GROUPS.some((group) => group.id === id)) return;
@@ -527,11 +1116,12 @@ function extractTaskCandidates(text) {
   }
   return result.map((line) => line.trim()).filter(Boolean);
 }
-function addReviewRow(title = '', due = '', subject = '') {
+function addReviewRow(title = '', due = todayISO(), subject = '') {
   const row = document.createElement('div');
   row.className = 'review-row';
   const suggestedSubject = subject || studySubject({ title, source: reviewDraft?.source || '' });
-  row.innerHTML = `<div class="review-row-head"><strong>Bài ${$('#reviewList').children.length + 1}</strong><button class="button button-text button-small" type="button" data-review-remove>Bỏ dòng này</button></div><label class="field-label">Tên bài<input data-review-title type="text" maxlength="120" value="${esc(title.slice(0, 120))}" placeholder="Ví dụ: Làm bài Toán trang 15"></label><label class="field-label">Môn học<input data-review-subject type="text" maxlength="50" value="${esc(suggestedSubject)}" placeholder="Ví dụ: Toán"></label><label class="field-label">Cần xong ngày (nếu biết)<input class="review-due" data-review-due type="date" value="${esc(due)}"></label>`;
+  const dueValue = due || todayISO();
+  row.innerHTML = `<div class="review-row-head"><strong>Bài ${$('#reviewList').children.length + 1}</strong><button class="button button-text button-small" type="button" data-review-remove>Bỏ dòng này</button></div><label class="field-label">Tên bài<input data-review-title type="text" maxlength="120" value="${esc(title.slice(0, 120))}" placeholder="Ví dụ: Làm bài Toán trang 15"></label><label class="field-label">Môn học<input data-review-subject type="text" maxlength="50" value="${esc(suggestedSubject)}" placeholder="Ví dụ: Toán"></label><label class="field-label">Cần xong ngày (nếu biết)<input class="review-due" data-review-due type="date" value="${esc(dueValue)}"></label>`;
   $('#reviewList').appendChild(row);
   return row;
 }
@@ -572,6 +1162,7 @@ function saveReviewedTasks() {
   const firstId = uid();
   const createdAt = new Date().toISOString();
   const tasks = selected.map(({ title, subject, due }, index) => ({ id: index ? uid() : firstId, title: title.slice(0, 120), source, type: 'homework', required: true, subject: subject.slice(0, 50), due, dueTime: '', plan: '', materials: '', url: '', note: '', evidenceText: reviewDraft.text || '', evidenceImage: index ? null : reviewDraft.image || null, imageTaskId: index && reviewDraft.image ? firstId : null, done: false, completedAt: null, completedOn: null, createdAt }));
+  const wasResolved = sourcesResolved();
   const previousStatus = state.daily.sourceStatus[source];
   const previousSources = [...state.daily.sources];
   state.tasks.push(...tasks);
@@ -585,19 +1176,22 @@ function saveReviewedTasks() {
     return;
   }
   $('#reviewDialog').close();
+  if ($('#sourceDetailDialog').open) $('#sourceDetailDialog').close();
   reviewDraft = null;
   captureDraft = null;
   render();
-  const group = SOURCE_GROUPS.find((item) => item.sources.includes(source));
-  if (group) openSourceDetail(group.id);
+  setTab('summary');
   toast(`Đã lưu ${tasks.length} bài vào ${sourceName(source)}!`);
+  checkSourcesMilestone(wasResolved);
 }
 function priorityReason(task) {
   const today = todayISO();
-  if (isOverdue(task)) return 'Đã quá hạn — cần xem ngay';
-  if (task.due === today) return 'Hạn hôm nay';
+  const days = daysUntilDue(task);
+  if (isOverdue(task)) return days !== null && days < 0 ? `Đã quá hạn ${Math.abs(days)} ngày — cần xem ngay` : 'Đã quá hạn — cần xem ngay';
+  if (days === 0) return 'Hạn nộp hôm nay';
+  if (days === 1) return 'Còn 1 ngày trước hạn nộp (hạn ngày mai — cần làm hôm nay)';
   if (carryoverSince(task)) return `Làm bù từ ${dateLabel(carryoverSince(task))}`;
-  if (task.due === addDays(today, 1)) return 'Hạn ngày mai';
+  if (days !== null && days >= 2) return `Còn ${days} ngày trước hạn nộp (hạn ${dateLabel(task.due)})`;
   if (task.plan === today) return 'Con định làm hôm nay';
   if (task.due) return `Hạn ${dateLabel(task.due)}`;
   return 'Chưa rõ hạn — hỏi lại cô hoặc bố mẹ';
@@ -605,27 +1199,145 @@ function priorityReason(task) {
 function renderPriority() {
   const open = state.tasks.filter((task) => !task.done);
   const requiredTonight = sortTasks(open.filter((task) => task.required !== false && isTodayTask(task)));
-  const requiredLater = sortTasks(open.filter((task) => task.required !== false && !isTodayTask(task)));
   const optional = sortTasks(open.filter((task) => task.required === false));
-  const recommendation = requiredTonight[0] || requiredLater[0] || optional[0];
-  $('#priorityAlert').innerHTML = recommendation ? `<strong>Cà chua gợi ý: ${esc(recommendation.title)}</strong><span>${requiredTonight.length ? `Còn ${requiredTonight.length} bài bắt buộc tối nay. ` : ''}${esc(priorityReason(recommendation))}. ${recommendation.required === false ? 'Bài này làm thêm nếu còn thời gian. Con nhớ kiểm tra bài bắt buộc nhé.' : 'Mình làm bài bắt buộc trước nhé.'}</span>` : '<strong>Chưa có bài nào cần xếp thứ tự.</strong><span>Con xem 7 nơi giao bài, rồi ghi bài mới nếu có nhé.</span>';
+  const requiredLater = sortTasks(open.filter((task) => task.required !== false && !isTodayTask(task)));
+  const doneToday = sortTasks(state.tasks.filter((task) => task.done && isTodayTask(task)));
+  const todayPlanTasks = sortTasks(state.tasks.filter(isTodayTask));
+  const totalCount = todayPlanTasks.length;
+  const doneCount = todayPlanTasks.filter((task) => task.done).length;
+  const remainingCount = totalCount - doneCount;
+  const pct = totalCount ? Math.round((doneCount / totalCount) * 100) : 0;
+  const isFinished = totalCount > 0 && remainingCount === 0;
+  const isAlmostDone = totalCount > 0 && remainingCount > 0 && (remainingCount === 1 || pct >= 80);
+  const paceLabel = !totalCount
+    ? 'Chưa có bài trong chặng đua'
+    : isFinished
+      ? '🏆 ĐÃ VỀ ĐÍCH! (100%)'
+      : isAlmostDone
+        ? `⚡ SẮP XONG RỒI! Còn ${remainingCount} bài`
+        : pct >= 50
+          ? `🔥 Qua nửa chặng · Còn ${remainingCount} bài`
+          : doneCount > 0
+            ? `🏃 Đang tăng tốc · Còn ${remainingCount} bài`
+            : '🚦 Xuất phát chặng đua';
+  const paceDetail = !totalCount
+    ? 'Con kiểm tra 7 nguồn ở Bước 1 để nạp bài vào chặng đua hôm nay nhé.'
+    : isFinished
+      ? `Tuyệt vời! Con đã đánh dấu xong toàn bộ ${doneCount}/${totalCount} bài hôm nay.`
+      : isAlmostDone
+        ? `Chỉ còn ${remainingCount} bài nữa là về đích 100%! Cố lên nhé!`
+        : `Con đã hoàn thành ${doneCount}/${totalCount} bài (${pct}%), còn ${remainingCount} bài nữa.`;
+  const subjectStats = new Map();
+  todayPlanTasks.forEach((task) => {
+    const subj = studySubject(task) || 'Môn khác';
+    if (!subjectStats.has(subj)) subjectStats.set(subj, { total: 0, done: 0, active: false });
+    const entry = subjectStats.get(subj);
+    entry.total += 1;
+    if (task.done) entry.done += 1;
+    if (state.timer.taskId === task.id && !task.done) entry.active = true;
+  });
+  const checkpointsHTML = todayPlanTasks.length
+    ? `<div class="race-checkpoints" aria-hidden="true">${todayPlanTasks.map((task) => `<span class="race-dot ${task.done ? 'done' : state.timer.taskId === task.id ? 'active' : ''}" title="${esc(task.title)}"></span>`).join('')}</div>`
+    : '';
+  const subjectsHTML = subjectStats.size
+    ? `<div class="race-subjects">${[...subjectStats.entries()].map(([subj, stat]) => `<span class="race-subject-chip ${stat.done === stat.total ? 'done' : stat.active ? 'current' : ''}">${stat.done === stat.total ? '✓' : subjectIcon(subj)} ${esc(subj)}: ${stat.done}/${stat.total}${stat.done === stat.total ? ' · Xong!' : ''}</span>`).join('')}</div>`
+    : '';
+  const raceEl = $('#priorityRace');
+  raceEl.className = `race-card ${isFinished ? 'is-finished' : isAlmostDone ? 'is-almost-done' : ''}`;
+  raceEl.innerHTML = `
+    <div class="race-header">
+      <div>
+        <h3>🏁 Đường đua về đích</h3>
+        <p class="muted">${esc(paceDetail)}</p>
+      </div>
+      <span class="race-status-pill">${esc(paceLabel)}</span>
+    </div>
+    <div class="race-track-wrap">
+      <div class="race-track-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}">
+        <div class="race-track-fill" style="width:${pct}%"></div>
+        <span class="race-tomato-marker" style="left:${Math.max(4, Math.min(96, pct))}%" aria-hidden="true">🍅</span>
+        <span class="race-finish-flag" aria-hidden="true">🏁</span>
+      </div>
+      ${checkpointsHTML}
+    </div>
+    <div class="race-metrics">
+      <div class="race-metric"><strong>${doneCount}/${totalCount} bài</strong><span>Đã xong (${pct}%)</span></div>
+      <div class="race-metric"><strong>${remainingCount} bài</strong><span>${requiredTonight.length ? `${requiredTonight.length} bài bắt buộc` : totalCount ? 'Xong hết bắt buộc!' : 'Chưa có bài'}</span></div>
+      <div class="race-metric"><strong>${isFinished ? '🏆 Về đích!' : isAlmostDone ? '⚡ Sắp xong!' : totalCount ? '🏃 Đang chạy' : '—'}</strong><span>Trạng thái</span></div>
+    </div>
+    ${subjectsHTML}
+    ${isFinished ? '<div class="race-actions"><button id="openJournalFromRace" class="button button-primary button-small" type="button">🎤 Xong hết bài rồi! Vào Nhật ký ngay →</button></div>' : ''}`;
+
+  const locked = requiredTonight.length > 0;
+  const recommendation = requiredTonight[0] || optional[0] || requiredLater[0];
+  $('#priorityAlert').innerHTML = recommendation
+    ? (locked
+      ? `<strong>🍅 Làm bài này trước nhé: ${esc(recommendation.title)}</strong><span>${esc(priorityReason(recommendation))} · Xong nhóm Bắt buộc sẽ mở khóa bài tiếp theo!</span>`
+      : `<strong>🔓 Tuyệt quá! Làm tiếp: ${esc(recommendation.title)}</strong><span>${esc(priorityReason(recommendation))}</span>`)
+    : '<strong>🏆 Chặng đua hôm nay đã hoàn tất!</strong><span>Bấm “+ Ghi bài” nếu có thêm bài mới nhé.</span>';
   let number = 0;
-  const groupHTML = (title, subtitle, tasks, className) => `<section class="priority-group ${className}"><div class="priority-group-heading"><h3>${title}</h3><span class="count-pill">${tasks.length} bài</span></div><p class="muted">${subtitle}</p>${tasks.length ? tasks.map((task) => `<div class="priority-item"><span class="priority-number" aria-label="Thứ tự ${++number}">${number}</span><div class="priority-item-main"><p class="priority-reason">${esc(priorityReason(task))}${['extraMath', 'extraLiterature', 'extraEnglish', 'zaloExtra', 'english'].includes(task.source) ? ' · Lớp học thêm' : ''}</p>${taskHTML(task)}</div></div>`).join('') : '<p class="priority-empty">Không có bài trong nhóm này.</p>'}</section>`;
-  $('#priorityList').innerHTML = groupHTML('1. Bài bắt buộc tối nay', 'Làm nhóm này trước để không bỏ lỡ bài cần nộp.', requiredTonight, 'priority-required') + groupHTML('2. Bài bắt buộc sắp tới', 'Xem hạn để chuẩn bị sớm, nhất là bài học thêm.', requiredLater, 'priority-upcoming') + groupHTML('3. Bài khuyến khích', 'Làm khi bài bắt buộc đã xong và còn thời gian.', optional, 'priority-optional');
+  const groupHTML = (title, subtitle, tasks, className, groupLocked = false, emptyText = 'Chưa có bài trong nhóm này.') => {
+    const statusPill = groupLocked && tasks.length
+      ? '<span class="count-pill lock-pill">🔒 Chờ mở</span>'
+      : !groupLocked && tasks.length && className !== 'priority-required'
+        ? '<span class="count-pill unlock-pill">🔓 Đã mở</span>'
+        : '';
+    return `<section class="priority-group ${className} ${groupLocked ? 'priority-locked' : ''}"><div class="priority-group-heading"><h3>${title}</h3><div class="priority-group-pills">${statusPill}<span class="count-pill">${tasks.length} bài</span></div></div><p class="muted">${subtitle}</p>${tasks.length ? tasks.map((task) => `<div class="priority-item"><span class="priority-number" aria-label="Thứ tự ${++number}">${groupLocked ? '🔒' : number}</span><div class="priority-item-main"><p class="priority-reason">${esc(priorityReason(task))}</p>${taskHTML(task)}</div></div>`).join('') : `<p class="priority-empty">${emptyText}</p>`}</section>`;
+  };
+  const requiredEmptyText = doneToday.some((task) => task.required !== false)
+    ? '✓ Tuyệt vời! Con đã xong hết bài bắt buộc hôm nay!'
+    : 'Không có bài bắt buộc nào hôm nay.';
+  $('#priorityList').innerHTML =
+    groupHTML('🔥 1. Làm ngay hôm nay (Bắt buộc)', 'Chạm nút ▶ Học ngay! hoặc tích ✓ khi xong bài.', requiredTonight, 'priority-required', false, requiredEmptyText) +
+    groupHTML('⭐ 2. Làm thêm nếu thích (Khuyến khích)', locked ? '🔒 Tự động mở khi xong hết bài Bắt buộc.' : '🔓 Đã mở khóa!', optional, 'priority-optional', locked) +
+    groupHTML('📅 3. Bài sắp đến hạn', locked ? '🔒 Chưa làm hôm nay vẫn ở đây kèm số ngày còn lại.' : '🔓 Đã mở — Tự lên Bắt buộc khi còn 1 ngày!', requiredLater, 'priority-upcoming', locked) +
+    (doneToday.length ? `<section class="priority-group priority-done"><div class="priority-group-heading"><h3>✅ Đã xong hôm nay</h3><span class="count-pill">${doneToday.length} bài</span></div><p class="muted">Các bài con đã hoàn thành hôm nay:</p><div class="task-list">${doneToday.map(taskHTML).join('')}</div></section>` : '');
 }
-function renderPrep() {
+function prepStatus() {
   const open = sortTasks(state.tasks.filter((task) => !task.done && isTodayTask(task)));
   const groups = new Map();
-  open.forEach((task) => { const subject = task.subject?.trim() || 'Chưa ghi môn'; if (!groups.has(subject)) groups.set(subject, []); groups.get(subject).push(task); });
+  open.forEach((task) => { const subject = studySubject(task) || 'Chưa ghi môn'; if (!groups.has(subject)) groups.set(subject, []); groups.get(subject).push(task); });
   const special = new Map();
-  open.forEach((task) => taskMaterialItems(task).forEach(({ key, name }) => { if (!special.has(key)) special.set(key, name); }));
+  groups.forEach((tasks, subject) => {
+    subjectPrepMaterials(subject, tasks).forEach(({ key, name }) => { if (!special.has(key)) special.set(key, name); });
+  });
   const basicReady = PREP_BASICS.filter(([id]) => state.daily.prepBasics.includes(id)).length;
   const specialReady = [...special.keys()].filter((key) => state.daily.materials.includes(key)).length;
-  const remaining = PREP_BASICS.length + special.size - basicReady - specialReady;
-  $('#prepSummary').innerHTML = `<strong>${remaining ? `Còn ${remaining} món cần xem trước khi học.` : 'Đồ dùng đã đủ rồi!'}</strong><span>${basicReady}/${PREP_BASICS.length} mục chung · ${specialReady}/${special.size} món đồ riêng của bài tối nay. Tích vào ô sau khi con đã kiểm tra.</span>`;
-  $('#prepBasicCount').textContent = `${basicReady}/${PREP_BASICS.length} đã sẵn`;
-  $('#prepBasicList').innerHTML = PREP_BASICS.map(([id, name]) => `<label class="check-row ${state.daily.prepBasics.includes(id) ? 'checked' : ''}"><input type="checkbox" data-prep-basic="${id}" ${state.daily.prepBasics.includes(id) ? 'checked' : ''}><span class="check-text">${esc(name)}</span></label>`).join('');
-  $('#prepSubjects').innerHTML = groups.size ? [...groups].map(([subject, tasks]) => `<section class="card prep-subject-card"><div class="section-heading"><div><p class="eyebrow">MÔN HỌC</p><h3>${esc(subject)}</h3></div><span class="count-pill">${tasks.length} bài</span></div>${tasks.map((task) => { const items = taskMaterialItems(task); return `<div class="prep-task"><div class="prep-task-heading"><strong>${esc(task.title)}</strong><span>${task.due ? `Hạn ${dateLabel(task.due)}` : 'Chưa rõ hạn'}</span></div>${items.length ? `<div class="prep-task-materials">${items.map(({ key, name }) => `<label class="check-row ${state.daily.materials.includes(key) ? 'checked' : ''}"><input type="checkbox" data-material="${esc(key)}" ${state.daily.materials.includes(key) ? 'checked' : ''}><span class="check-text">${esc(name)}</span></label>`).join('')}</div>` : '<p class="muted">Bài này chưa ghi đồ dùng. Con xem có cần giấy, bút màu hay kéo không nhé.</p>'}<button class="button button-quiet button-small" type="button" data-action="focus" data-id="${esc(task.id)}">Đủ đồ rồi · Học bài này</button></div>`; }).join('')}</section>`).join('') : '<section class="card"><p class="muted">Chưa có bài nào trong kế hoạch tối nay. Con hãy kiểm tra nguồn giao bài trước nhé.</p></section>';
+  const globalRemaining = PREP_BASICS.length + special.size - basicReady - specialReady;
+  const extraRemaining = currentPrepSubject !== 'all' && !groups.has(currentPrepSubject)
+    ? subjectPrepMaterials(currentPrepSubject).filter(({ key }) => !state.daily.materials.includes(key)).length
+    : 0;
+  const remaining = globalRemaining + extraRemaining;
+  return { open, groups, special, basicReady, specialReady, globalRemaining, remaining, allGlobalReady: globalRemaining === 0, allReady: remaining === 0 };
+}
+function renderPrep() {
+  const { open, groups, special, basicReady, specialReady, remaining, allReady } = prepStatus();
+  const subjectChoices = [...new Set([...groups.keys(), ...PREP_COMMON_SUBJECTS])];
+  if (currentPrepSubject !== 'all' && !subjectChoices.includes(currentPrepSubject)) currentPrepSubject = 'all';
+  const nextTask = open.find((task) => !isTaskLocked(task));
+  const summaryEl = $('#prepSummary');
+  summaryEl.classList.toggle('prep-summary-ready', allReady);
+  summaryEl.innerHTML = allReady
+    ? `<strong>🎉 Sẵn sàng rồi! Nút Bắt đầu học đã mở!</strong><span>${basicReady}/${PREP_BASICS.length} việc cá nhân · ${specialReady}/${special.size} đồ môn học.</span>${nextTask ? `<button class="button button-primary prep-start-btn" type="button" data-action="focus" data-id="${esc(nextTask.id)}">▶ Start · Bắt đầu học bài (${esc(nextTask.title)})</button>` : '<button class="button button-primary prep-start-btn" type="button" id="prepStartTimer">▶ Start · Bắt đầu học bài</button>'}`
+    : `<strong>⏳ Còn ${remaining} thẻ hình cần chạm để bật nút Start!</strong><span>Tích đủ từng hình bên dưới rồi vào học ngay nhé.</span>`;
+  $('#prepBasicCount').textContent = `${basicReady}/${PREP_BASICS.length}`;
+  $('#prepBasicList').innerHTML = PREP_BASICS.map(([id, ico, label, hint]) => {
+    const checked = state.daily.prepBasics.includes(id);
+    return `<label class="prep-visual-card ${checked ? 'checked' : ''}"><input type="checkbox" data-prep-basic="${id}" ${checked ? 'checked' : ''}><span class="prep-visual-ico" aria-hidden="true">${ico}</span><strong class="prep-visual-title">${esc(label)}</strong><small class="prep-visual-hint">${esc(hint)}</small><span class="prep-visual-tick" aria-hidden="true">${checked ? '✓' : ''}</span></label>`;
+  }).join('');
+  $('#prepSubjectFilters').innerHTML = `<button class="prep-subject-chip ${currentPrepSubject === 'all' ? 'active' : ''}" type="button" data-prep-subject="all">📚 Tất cả (${groups.size})</button>` +
+    subjectChoices.map((subject) => `<button class="prep-subject-chip ${currentPrepSubject === subject ? 'active' : ''}" type="button" data-prep-subject="${esc(subject)}">${subjectIcon(subject)} ${esc(subject)}${groups.has(subject) ? ` (${groups.get(subject).length})` : ''}</button>`).join('');
+  const displaySubjects = currentPrepSubject === 'all'
+    ? [...groups.entries()]
+    : [[currentPrepSubject, groups.get(currentPrepSubject) || []]];
+  $('#prepSubjects').innerHTML = displaySubjects.length ? displaySubjects.map(([subject, tasks]) => {
+    const prepItems = subjectPrepMaterials(subject, tasks);
+    const readyCount = prepItems.filter(({ key }) => state.daily.materials.includes(key)).length;
+    return `<section class="card prep-subject-card"><div class="section-heading"><div><p class="eyebrow">MÔN HỌC</p><h3>${subjectIcon(subject)} ${esc(subject)}</h3></div><span class="count-pill">${readyCount}/${prepItems.length} món</span></div><div class="prep-daily-box"><p class="prep-daily-title">Chạm vào món đồ con đã đặt lên bàn:</p><div class="prep-visual-grid">${prepItems.map(({ key, name }) => {
+      const checked = state.daily.materials.includes(key);
+      return `<label class="prep-visual-card ${checked ? 'checked' : ''}"><input type="checkbox" data-material="${esc(key)}" ${checked ? 'checked' : ''}><span class="prep-visual-ico" aria-hidden="true">${materialIcon(name)}</span><strong class="prep-visual-title">${esc(name)}</strong><span class="prep-visual-tick" aria-hidden="true">${checked ? '✓' : ''}</span></label>`;
+    }).join('')}</div></div>${tasks.length ? tasks.map((task) => { const locked = isTaskLocked(task); return `<div class="prep-task"><div class="prep-task-heading"><strong>${locked ? '🔒 ' : ''}${esc(task.title)}</strong><span>${task.due ? dateLabel(task.due) : 'Chưa rõ hạn'}</span></div>${locked ? '<button class="button button-quiet button-small" type="button" disabled>🔒 Chờ xong bài bắt buộc</button>' : allReady ? `<button class="button button-primary button-small" type="button" data-action="focus" data-id="${esc(task.id)}">▶ Bắt đầu học bài này!</button>` : '<p class="small-note prep-wait-note">⏳ Tích đủ các thẻ hình ở trên để hiện nút Bắt đầu học.</p>'}</div>`; }).join('') : `<p class="muted">Chưa có bài môn ${esc(subject)} hôm nay, nhưng con có thể chuẩn bị sẵn đồ ở trên nhé.</p>`}</section>`;
+  }).join('') : '<section class="card"><p class="muted">Chạm vào môn học ở trên (ví dụ: 🧮 Toán) để xem sách vở cần lấy nhé!</p></section>';
 }
 function renderParent() {
   const open = sortTasks(state.tasks.filter((t) => !t.done && isTodayTask(t)));
@@ -641,8 +1353,13 @@ function renderParent() {
   $('#parentOpen').innerHTML = lines.length ? `<ul class="parent-list">${lines.join('')}</ul>` : '<div class="all-clear">Đã làm xong các việc đã ghi và kiểm tra các nguồn. Cả nhà có thể đối chiếu lần cuối với lời cô dặn nhé.</div>';
   $('#parentDoneCount').textContent = `${completed.length} bài`;
   $('#parentDone').innerHTML = completed.length ? `<ul class="parent-list">${completed.map((t) => `<li><strong>${esc(t.title)}</strong>${t.subject ? ` · ${esc(t.subject)}` : ''}</li>`).join('')}</ul>` : '<p class="muted">Chưa có bài nào được đánh dấu xong hôm nay.</p>';
+  const wheelOutcome = state.daily.rewardOutcome?.type === 'wheel' ? state.daily.rewardOutcome : null;
+  const wheelHTML = wheelOutcome
+    ? `<div class="parent-reward-item"><div><strong>🎡 Quà may mắn hôm nay: ${esc(wheelOutcome.label)}</strong><span class="muted">${wheelOutcome.confirmedAt ? 'Bố mẹ đã xác nhận trao quà cho con.' : 'Con vừa quay trúng trên vòng quay gia đình đã thống nhất!'}</span></div>${wheelOutcome.confirmedAt ? '<span class="badge badge-done">✓ Bố mẹ đã trao quà</span>' : '<button class="button button-primary button-small" type="button" data-confirm-wheel-prize>Bố mẹ đã trao quà ✓</button>'}</div>`
+    : '';
   const rewardRequests = state.tasks.filter((task) => task.done && task.rewardChoice === 'mom' && !task.momRewardedAt);
-  $('#parentRewardRequests').innerHTML = rewardRequests.length ? rewardRequests.map((task) => `<div class="parent-reward-item"><div><strong>💌 ${esc(task.title)}</strong><span class="muted">Con đã xong bài và muốn mẹ xem.</span></div><button class="button button-quiet button-small" type="button" data-mom-reward="${esc(task.id)}">Mẹ đã thưởng ✓</button></div>`).join('') : '<p class="muted">Chưa có lời nhắn xin thưởng nào.</p>';
+  const taskRewardsHTML = rewardRequests.map((task) => `<div class="parent-reward-item"><div><strong>💌 ${esc(task.title)}</strong><span class="muted">Con đã xong bài và muốn mẹ xem.</span></div><button class="button button-quiet button-small" type="button" data-mom-reward="${esc(task.id)}">Mẹ đã thưởng ✓</button></div>`).join('');
+  $('#parentRewardRequests').innerHTML = (wheelHTML || taskRewardsHTML) ? `${wheelHTML}${taskRewardsHTML}` : '<p class="muted">Chưa có lời nhắn xin thưởng hoặc quà quay may mắn nào hôm nay.</p>';
   const completedToday = completed.filter((t) => completedDay(t) === todayISO()).length;
   const facts = [];
   const sourceDoneCount = CHECK_SOURCES.filter(([id]) => state.daily.sources.includes(id)).length;
@@ -653,6 +1370,25 @@ function renderParent() {
   $('#effortFacts').innerHTML = facts.length ? facts.map((f) => `<div class="fact">✦ ${esc(f)}</div>`).join('') : '<p class="muted">Những bước con tự làm sẽ hiện ở đây. Bố mẹ cũng có thể khen điều con đã cố gắng mà ứng dụng chưa nhìn thấy.</p>';
   if (document.activeElement !== $('#effortInput')) $('#effortInput').value = state.daily.effort || '';
   if (document.activeElement !== $('#rewardRules')) $('#rewardRules').value = state.rewardRules || '';
+  renderParentNotifySection();
+}
+function renderParentNotifySection() {
+  const cfg = state.parentNotify || {};
+  if (document.activeElement !== $('#parentTelegramToken')) $('#parentTelegramToken').value = cfg.telegramToken || '';
+  if (document.activeElement !== $('#parentTelegramChatId')) $('#parentTelegramChatId').value = cfg.telegramChatId || '';
+  if (document.activeElement !== $('#parentWebhookUrl')) $('#parentWebhookUrl').value = cfg.webhookUrl || '';
+  const perm = 'Notification' in window ? Notification.permission : 'unsupported';
+  $('#browserNotifyStatus').textContent = perm === 'granted'
+    ? '✓ Trình duyệt đã bật quyền thông báo cho bố mẹ.'
+    : perm === 'denied'
+      ? 'Trình duyệt đang chặn thông báo. Bố mẹ vẫn nhận cảnh báo bằng chuông, giọng nói hoặc Telegram/Webhook.'
+      : perm === 'unsupported'
+        ? 'Trình duyệt này không hỗ trợ thông báo đẩy; dùng chuông trên máy hoặc Telegram/Webhook.'
+        : 'Chưa bật thông báo trình duyệt.';
+  const alerts = state.daily.parentAlerts || [];
+  $('#parentAlertLog').innerHTML = alerts.length
+    ? alerts.slice().reverse().map((item) => `<div class="parent-alert-item"><strong>📣 ${esc(item.timeLabel)}</strong> — ${esc(item.message)} <span class="muted">(${esc(item.channelStatus)})</span></div>`).join('')
+    : '<p class="muted">Hôm nay chưa có lần nào con nghỉ quá giờ sau 3 lần gọi.</p>';
 }
 function renderRewards() {
   const r = state.rewards;
@@ -667,7 +1403,7 @@ function renderRewards() {
   else $('#finishMessage').textContent = 'Khi bắt đầu đồng hồ học, Porodomo sẽ tính 90 phút.';
   $('#wardrobeHint').textContent = unlocked ? 'Con đã mở khóa tủ đồ! Chọn một món để cà chua mặc khi chạy.' : 'Đạt mục tiêu 90 phút một ngày để mở khóa tủ đồ.';
   const selected = OUTFITS[r.outfit] ? r.outfit : 'plain';
-  $('#wardrobePreview').innerHTML = `<div class="dressed-tomato"><img src="tomato-character.svg" alt="Cà chua Porodomo"><span aria-hidden="true">${OUTFITS[selected][1]}</span></div><strong>${esc(OUTFITS[selected][0])}</strong>`;
+  $('#wardrobePreview').innerHTML = `<div class="dressed-tomato">${tomatoSvg('happy')}<span aria-hidden="true">${OUTFITS[selected][1]}</span></div><strong>${esc(OUTFITS[selected][0])}</strong>`;
   $('#wardrobeItems').innerHTML = Object.entries(OUTFITS).map(([id, [name, icon]]) => { const available = id === 'plain' || (unlocked && id !== 'crown') || r.items.includes(id); return `<button class="outfit-choice ${selected === id ? 'selected' : ''}" type="button" data-outfit="${id}" ${available ? '' : 'disabled'} aria-pressed="${selected === id}"><span aria-hidden="true">${icon}</span>${esc(name)}${available ? '' : ' 🔒'}</button>`; }).join('');
   $('#milestoneChoices').innerHTML = pending.length ? `<p>Con đã đủ ${achieved} ngày! Chọn phần thưởng cho mốc ${pending[0] * 5} ngày:</p><div class="milestone-actions"><button id="claimItem" class="button button-primary" type="button">👑 Nhận vương miện trong app</button><button id="claimEmail" class="button button-quiet" type="button">✉ Báo Gmail cho mẹ tự thưởng</button></div><p class="small-note">Email chỉ gửi sau khi bố mẹ kết nối Gmail và con bấm chọn cách này.</p>` : `<p class="muted">${achieved < 5 ? `Còn ${5 - achieved % 5} ngày đạt mục tiêu để mở một lựa chọn thưởng.` : 'Các mốc 5 ngày đã được nhận thưởng.'}</p>`;
   const runner = $('.runner');
@@ -782,7 +1518,289 @@ function finishBook() {
   persist(); renderLibrary(); $('#bookDialog').close();
   toast(`Đã đọc xong “${book.title}”. Con thử kể câu trả lời cho bố mẹ nhé!`);
 }
-function render() { ensureToday(); renderStats(); renderSources(); renderMaterials(); renderTasks(); renderSummary(); renderPriority(); renderPrep(); renderParent(); renderRewards(); renderLibrary(); renderGmailStatus(); renderTimer(); }
+function renderJournal() {
+  const todayTasks = state.tasks.filter(isTodayTask);
+  const doneCount = todayTasks.filter((t) => t.done).length;
+  const totalCount = todayTasks.length;
+  const remaining = totalCount - doneCount;
+  const allDone = totalCount > 0 && remaining === 0;
+  const gate = $('#journalGateAlert');
+  if (!gate) return;
+  mountTomato($('#journalHeroTomato'), allDone ? 'celebrate' : 'interview', { prop: 'mic' });
+  mountTomato($('#journalReporterAvatar'), 'interview', { prop: 'mic' });
+  gate.classList.toggle('prep-summary-ready', allDone);
+  gate.innerHTML = allDone
+    ? `<strong>🎉 Tuyệt vời! Con đã xong hết ${doneCount}/${totalCount} bài hôm nay!</strong><span>Kể Cà Chua nghe cảm xúc của con để nhận quà nhé!</span>`
+    : totalCount > 0
+      ? `<strong>⏳ Còn ${remaining} bài chưa xong (${doneCount}/${totalCount})</strong><span>Con vẫn có thể bấm chọn mặt cảm xúc bên dưới bất cứ lúc nào!</span>`
+      : '<strong>📝 Hôm nay chưa có bài nào.</strong><span>Con vẫn có thể chọn mặt cảm xúc kể chuyện cùng Cà Chua nhé!</span>';
+  const currentJournal = state.daily.journal || { mood: '', entry: '', updatedAt: null };
+  $('#journalMoodList').innerHTML = JOURNAL_MOODS.map(([id, label]) => {
+    const [emoji, ...rest] = label.split(' ');
+    return `<button class="journal-mood-chip ${currentJournal.mood === id ? 'active' : ''}" type="button" data-journal-mood="${id}" aria-pressed="${currentJournal.mood === id}"><span class="mood-emoji" aria-hidden="true">${esc(emoji)}</span><span class="mood-text">${esc(rest.join(' '))}</span></button>`;
+  }).join('');
+  const quickEl = $('#journalQuickReplies');
+  if (quickEl) {
+    quickEl.innerHTML = JOURNAL_QUICK_STARTERS.map((line) => `<button class="journal-quick-chip" type="button" data-quick-journal="${esc(line)}">＋ ${esc(line)}</button>`).join('');
+  }
+  const input = $('#journalInput');
+  if (document.activeElement !== input) input.value = currentJournal.entry || '';
+  $('#journalCharCount').textContent = `${input.value.length}/1000 chữ`;
+  const replyBox = $('#journalTomatoReply');
+  if (currentJournal.entry) {
+    const moodLabel = JOURNAL_MOODS.find(([id]) => id === currentJournal.mood)?.[1] || '🍅 Cà Chua lắng nghe';
+    replyBox.classList.remove('hidden');
+    replyBox.innerHTML = `🍅 Phóng viên Cà Chua ghi nhận (${esc(moodLabel)}): “Cảm ơn con đã chia sẻ thật lòng về ngày hôm nay! Cà Chua rất vui được đồng hành cùng con${allDone ? ' và chúc mừng con đã hoàn thành 100% bài tập hôm nay!' : '.'}”`;
+  } else {
+    replyBox.classList.add('hidden');
+  }
+  $('#journalNextRewardWrap').classList.toggle('hidden', !currentJournal.entry);
+  const history = [...(state.journals || [])].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  $('#journalHistoryCount').textContent = `${history.length} trang`;
+  $('#journalHistoryList').innerHTML = history.length
+    ? history.map((item) => {
+      const moodLabel = JOURNAL_MOODS.find(([id]) => id === item.mood)?.[1] || '📝 Nhật ký';
+      return `<article class="journal-history-item"><div class="journal-history-head"><strong>${esc(dateLabel(item.date))} · ${esc(moodLabel)}</strong><span class="count-pill">${item.completedCount || 0}/${item.totalCount || 0} bài</span></div><p>${esc(item.entry)}</p></article>`;
+    }).join('')
+    : '<p class="muted">Chưa có trang nhật ký nào được lưu. Con hãy trả lời câu hỏi phỏng vấn của Cà Chua ở trên nhé!</p>';
+}
+function saveJournal() {
+  const entry = $('#journalInput').value.trim().slice(0, 1000);
+  if (!entry) {
+    toast('Con nhấn vào khung nhật ký và gõ vài dòng cho Cà Chua trước nhé!');
+    $('#journalInput').focus();
+    return;
+  }
+  const today = todayISO();
+  const todayTasks = state.tasks.filter(isTodayTask);
+  const completedCount = todayTasks.filter((t) => t.done).length;
+  const totalCount = todayTasks.length;
+  const mood = state.daily.journal?.mood || '';
+  const updatedAt = new Date().toISOString();
+  state.daily.journal = { mood, entry, updatedAt };
+  state.journals ||= [];
+  const existingIdx = state.journals.findIndex((item) => item.date === today);
+  const record = { date: today, mood, entry, completedCount, totalCount, updatedAt };
+  if (existingIdx >= 0) state.journals[existingIdx] = record;
+  else state.journals.push(record);
+  if (!persist()) { toast('Chưa lưu được nhật ký. Con thử lại nhé.'); return; }
+  render();
+  setTab('reward');
+  toast('🏆 Cà Chua đã lưu nhật ký và mời con đến màn hình Khen thưởng!');
+}
+function activeFamilyPrizes() {
+  const prizes = Array.isArray(state.familyAgreement?.prizes) ? state.familyAgreement.prizes.map((p) => String(p || '').trim()).filter(Boolean) : [];
+  return prizes.length >= 2 ? prizes : [...DEFAULT_FAMILY_PRIZES];
+}
+function buildTomatoPraise() {
+  const todayTasks = state.tasks.filter(isTodayTask);
+  const totalCount = todayTasks.length;
+  const doneCount = todayTasks.filter((t) => t.done).length;
+  const allDone = totalCount > 0 && doneCount === totalCount;
+  const journal = state.daily.journal || { mood: '', entry: '' };
+  const hasJournal = Boolean(journal.entry);
+  const moodEntry = JOURNAL_MOODS.find(([id]) => id === journal.mood);
+  const moodLabel = moodEntry ? moodEntry[1] : '';
+
+  let headline = '🍅 Cà Chua khen ngợi tinh thần học tập của con hôm nay!';
+  let body = 'Mỗi bước con tự xem bài, chuẩn bị đồ dùng và tập trung ngồi bàn học đều đáng tự hào lắm!';
+  if (allDone && hasJournal) {
+    headline = `🌟 Tuyệt vời! Con đã hoàn thành ${doneCount}/${totalCount} bài và viết nhật ký rất chân thật!`;
+    if (journal.mood === 'tired') body = 'Dù hôm nay có lúc hơi mệt nhưng con vẫn kiên trì hoàn thành hết mọi bài tập — Cà Chua cực kỳ khâm phục nghị lực của con!';
+    else if (journal.mood === 'tricky') body = 'Gặp bài khó mà con không bỏ cuộc, còn tự nhìn lại cảm xúc trong nhật ký để tiến bộ hơn. Quá bản lĩnh!';
+    else if (journal.mood === 'proud' || journal.mood === 'excited') body = 'Năng lượng tự hào và hào hứng của con hôm nay thật rực rỡ! Con xứng đáng được tự thưởng và nhận lời khen từ cả nhà!';
+    else if (journal.mood === 'calm') body = 'Con giữ nhịp học bình tĩnh, đều đặn và rất tập trung. Đó chính là bí quyết của học sinh siêu giỏi đấy!';
+    else body = 'Con đã đi trọn vẹn hành trình từ tổng hợp bài, chuẩn bị đồ, học Pomodoro đến phỏng vấn nhật ký. Quá xuất sắc!';
+  } else if (hasJournal) {
+    headline = `📔 Cảm ơn con đã chia sẻ nhật ký (${doneCount}/${totalCount} bài đã xong)!`;
+    body = 'Việc nói thật cảm xúc của mình giúp con hiểu bản thân hơn mỗi ngày. Con chọn một phần thưởng khích lệ bản thân bên dưới nhé!';
+  } else if (doneCount > 0) {
+    headline = `💪 Cà Chua khen con đã hoàn thành ${doneCount}/${totalCount} bài hôm nay!`;
+    body = 'Con có thể sang mục “6. Nhật ký” kể thêm cảm xúc cho Cà Chua nghe hoặc chọn phần thưởng hôm nay bên dưới nhé!';
+  }
+  const childName = state.familyAgreement?.childName?.trim();
+  if (childName) headline = `${childName} ơi: ${headline}`;
+  return { headline, body, doneCount, totalCount, allDone, hasJournal, moodLabel };
+}
+function renderRewardScreen() {
+  const praiseEl = $('#rewardTomatoPraise');
+  if (!praiseEl) return;
+  const praise = buildTomatoPraise();
+  $('#tomatoPointsTotal').textContent = `${state.tomatoPoints || 0} điểm`;
+  praiseEl.innerHTML = `<div class="reward-praise-head"><div class="reward-praise-avatar" aria-hidden="true">${tomatoSvg(praise.allDone ? 'celebrate' : 'happy', { prop: 'trophy' })}</div><div><p class="eyebrow">LỜI KHEN &amp; ĐỘNG VIÊN TỪ CÀ CHUA</p><h3>${esc(praise.headline)}</h3><p class="muted">${esc(praise.body)}</p></div></div><div class="reward-praise-badges"><span class="badge badge-done">✓ ${praise.doneCount}/${praise.totalCount} bài hôm nay</span>${praise.moodLabel ? `<span class="badge">${esc(praise.moodLabel)}</span>` : ''}<span class="badge ${praise.hasJournal ? 'badge-done' : 'badge-soon'}">${praise.hasJournal ? '📔 Đã phỏng vấn nhật ký' : '📝 Chưa viết nhật ký'}</span><span class="badge">🪙 ${state.rewards.coins} xu Tủ đồ</span></div>`;
+
+  const prizes = activeFamilyPrizes();
+  const sliceDeg = 360 / prizes.length;
+  const stops = prizes.map((_, i) => `${WHEEL_COLORS[i % WHEEL_COLORS.length]} ${(i * sliceDeg).toFixed(2)}deg ${((i + 1) * sliceDeg).toFixed(2)}deg`).join(', ');
+  const wheelDisc = $('#luckyWheelDisc');
+  wheelDisc.style.background = `conic-gradient(from 0deg, ${stops})`;
+  wheelDisc.style.transform = `rotate(${wheelRotation}deg)`;
+
+  const outcome = state.daily.rewardOutcome;
+  $('#luckyWheelPrizeList').innerHTML = prizes.map((prize, i) => {
+    const won = outcome?.type === 'wheel' && outcome.label === prize;
+    return `<li class="${won ? 'reward-prize-won' : ''}"><span class="lucky-prize-swatch" style="background:${WHEEL_COLORS[i % WHEEL_COLORS.length]}" aria-hidden="true"></span><span>${won ? '🎉 ' : ''}${esc(prize)}</span></li>`;
+  }).join('');
+
+  $('#rewardOptionPoints').classList.toggle('selected', outcome?.type === 'points');
+  $('#rewardOptionWheel').classList.toggle('selected', outcome?.type === 'wheel');
+  const chooseBtn = $('#chooseTomatoPointsBtn');
+  const spinBtn = $('#spinParentWheelBtn');
+  if (wheelSpinning) {
+    chooseBtn.disabled = true;
+    spinBtn.disabled = true;
+    spinBtn.textContent = '🎡 Đang quay vòng quay...';
+  } else if (outcome) {
+    chooseBtn.disabled = true;
+    spinBtn.disabled = true;
+    chooseBtn.textContent = outcome.type === 'points' ? '✓ Đã nhận điểm hôm nay' : 'Đã chọn quà từ bố mẹ';
+    spinBtn.textContent = outcome.type === 'wheel' ? '✓ Đã quay xong hôm nay' : 'Đã nhận điểm Cà Chua';
+  } else {
+    chooseBtn.disabled = false;
+    spinBtn.disabled = false;
+    chooseBtn.textContent = praise.allDone && praise.hasJournal ? '🍅 Nhận +15 Điểm thưởng Cà Chua' : '🍅 Nhận +10 Điểm thưởng Cà Chua';
+    spinBtn.textContent = '🎡 Quay quà may mắn từ bố mẹ';
+  }
+
+  const outcomeBox = $('#rewardOutcomeBox');
+  if (outcome) {
+    outcomeBox.classList.remove('hidden');
+    if (outcome.type === 'points') {
+      outcomeBox.innerHTML = `🍅⭐ <strong>Chúc mừng con!</strong> Con vừa nhận <strong>+${outcome.pointsEarned} Điểm Cà Chua</strong> (tổng <strong>${state.tomatoPoints} điểm</strong>) và <strong>+1 xu</strong> trong Tủ đồ Cà Chua!`;
+    } else {
+      const delivery = state.familyAgreement?.deliveryNote?.trim();
+      outcomeBox.innerHTML = `🎡🎁 <strong>Con quay trúng: “${esc(outcome.label)}”</strong><br><span>${outcome.confirmedAt ? '✓ Bố mẹ đã xác nhận trao quà cho con!' : '💌 Quà đã gửi sang mục “Mẹ xem nhanh” để bố mẹ trao cho con.'}${delivery ? ` · Thời điểm trao quà: ${esc(delivery)}` : ''}</span>`;
+    }
+  } else {
+    outcomeBox.classList.add('hidden');
+  }
+}
+function chooseTomatoPoints() {
+  if (wheelSpinning || state.daily.rewardOutcome) return;
+  const praise = buildTomatoPraise();
+  const pointsEarned = praise.allDone && praise.hasJournal ? 15 : 10;
+  state.tomatoPoints = (state.tomatoPoints || 0) + pointsEarned;
+  state.rewards.coins = (state.rewards.coins || 0) + 1;
+  state.daily.rewardOutcome = {
+    type: 'points',
+    label: `+${pointsEarned} Điểm Cà Chua & +1 xu`,
+    pointsEarned,
+    createdAt: new Date().toISOString(),
+    confirmedAt: new Date().toISOString()
+  };
+  if (!persist()) { toast('Chưa lưu được điểm thưởng. Con thử lại nhé.'); return; }
+  unlockAudio();
+  warningChime();
+  render();
+  toast(`🍅⭐ Tuyệt vời! Con nhận được +${pointsEarned} Điểm Cà Chua và +1 xu!`);
+}
+function spinParentWheel() {
+  if (wheelSpinning || state.daily.rewardOutcome) return;
+  const prizes = activeFamilyPrizes();
+  if (prizes.length < 2) { toast('Cần ít nhất 2 món quà trong Thỏa thuận gia đình để quay!'); return; }
+  const winIdx = Math.floor(Math.random() * prizes.length);
+  const sliceDeg = 360 / prizes.length;
+  const jitter = (Math.random() - 0.5) * sliceDeg * 0.5;
+  const centerAngle = (winIdx + 0.5) * sliceDeg + jitter;
+  const targetMod = ((360 - (centerAngle % 360)) + 360) % 360;
+  const currentMod = ((wheelRotation % 360) + 360) % 360;
+  const delta = (targetMod - currentMod + 360) % 360 + 5 * 360;
+  wheelRotation += delta;
+  wheelSpinning = true;
+  unlockAudio();
+  bell();
+  renderRewardScreen();
+  setTimeout(() => {
+    wheelSpinning = false;
+    const prizeLabel = prizes[winIdx];
+    state.daily.rewardOutcome = {
+      type: 'wheel',
+      label: prizeLabel,
+      prizeIndex: winIdx,
+      createdAt: new Date().toISOString(),
+      confirmedAt: null
+    };
+    persist();
+    render();
+    warningChime();
+    toast(`🎡🎉 Chúc mừng con quay trúng: ${prizeLabel}!`);
+  }, 3300);
+}
+function confirmWheelPrize() {
+  const outcome = state.daily.rewardOutcome;
+  if (!outcome || outcome.type !== 'wheel' || outcome.confirmedAt) return;
+  outcome.confirmedAt = new Date().toISOString();
+  if (!persist()) { outcome.confirmedAt = null; toast('Chưa lưu được xác nhận. Bố mẹ thử lại nhé.'); return; }
+  render();
+  toast('💚 Cà Chua đã ghi nhận bố mẹ trao quà cho con rồi!');
+}
+function readAgreementPrizeInputs() {
+  const inputs = $$('#agreementPrizeList [data-agreement-prize-input]');
+  if (!inputs.length) return activeFamilyPrizes();
+  return inputs.map((el) => el.value.trim());
+}
+function renderAgreementScreen() {
+  const banner = $('#agreementStatusBanner');
+  if (!banner) return;
+  const ag = state.familyAgreement || defaultFamilyAgreement();
+  const prizes = activeFamilyPrizes();
+  banner.classList.toggle('prep-summary-ready', Boolean(ag.agreedAt));
+  if (ag.agreedAt) {
+    const agreedTime = new Date(ag.agreedAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+    banner.innerHTML = `<strong>✅ Cả gia đình đã bàn bạc và thống nhất lúc ${esc(agreedTime)}.</strong><span>${ag.parentName || ag.childName ? `Bố/mẹ: ${esc(ag.parentName || 'Đã đồng ý')} · Con: ${esc(ag.childName || 'Đã đồng ý')}` : 'Con và bố mẹ có thể cập nhật thêm món quà mới bất cứ lúc nào.'}</span>`;
+  } else {
+    banner.innerHTML = '<strong>🤝 Gia đình chưa bấm lưu bản thống nhất chính thức.</strong><span>Bố mẹ và con hãy cùng bàn bạc điều kiện, thời điểm trao quà và danh sách quà quay may mắn rồi bấm “Cả nhà thống nhất &amp; Lưu thỏa thuận” nhé!</span>';
+  }
+  if (document.activeElement !== $('#agreementRulesInput')) $('#agreementRulesInput').value = ag.rules || '';
+  if (document.activeElement !== $('#agreementDeliveryInput')) $('#agreementDeliveryInput').value = ag.deliveryNote || '';
+  if (document.activeElement !== $('#agreementParentName')) $('#agreementParentName').value = ag.parentName || '';
+  if (document.activeElement !== $('#agreementChildName')) $('#agreementChildName').value = ag.childName || '';
+  $('#agreementPrizeCount').textContent = `${prizes.length} món`;
+  $('#agreementPrizeList').innerHTML = prizes.map((prize, i) => `<div class="agreement-prize-row"><span class="lucky-prize-swatch" style="background:${WHEEL_COLORS[i % WHEEL_COLORS.length]}" aria-hidden="true"></span><input type="text" maxlength="80" value="${esc(prize)}" data-agreement-prize-input="${i}" aria-label="Món quà số ${i + 1}"><button class="button button-text button-small" type="button" data-remove-prize="${i}">Xóa</button></div>`).join('');
+}
+function addAgreementPrize() {
+  const input = $('#newAgreementPrizeInput');
+  const nextPrize = input.value.trim().slice(0, 80);
+  if (!nextPrize) { toast('Hãy nhập tên món quà trước khi thêm nhé!'); input.focus(); return; }
+  const current = readAgreementPrizeInputs().filter(Boolean);
+  if (current.length >= 10) { toast('Vòng quay nên giữ tối đa 10 món quà để con dễ nhìn nhé!'); return; }
+  state.familyAgreement.prizes = [...current, nextPrize];
+  input.value = '';
+  persist();
+  renderAgreementScreen();
+  renderRewardScreen();
+  toast('🎁 Đã thêm món quà vào vòng quay gia đình!');
+}
+function removeAgreementPrize(index) {
+  const current = readAgreementPrizeInputs().filter(Boolean);
+  if (current.length <= 2) { toast('Cần giữ ít nhất 2 món quà trên vòng quay may mắn nhé!'); return; }
+  current.splice(index, 1);
+  state.familyAgreement.prizes = current;
+  persist();
+  renderAgreementScreen();
+  renderRewardScreen();
+}
+function saveFamilyAgreement() {
+  const rules = $('#agreementRulesInput').value.trim().slice(0, 500);
+  const deliveryNote = $('#agreementDeliveryInput').value.trim().slice(0, 200);
+  const parentName = $('#agreementParentName').value.trim().slice(0, 60);
+  const childName = $('#agreementChildName').value.trim().slice(0, 60);
+  const prizes = readAgreementPrizeInputs().filter(Boolean).slice(0, 10);
+  if (prizes.length < 2) { toast('Cả nhà hãy giữ ít nhất 2 món quà để quay vòng quay may mắn nhé!'); return; }
+  state.familyAgreement = {
+    rules: rules || defaultFamilyAgreement().rules,
+    deliveryNote: deliveryNote || defaultFamilyAgreement().deliveryNote,
+    parentName,
+    childName,
+    agreedAt: new Date().toISOString(),
+    prizes
+  };
+  state.rewardRules = state.familyAgreement.rules;
+  if (!persist()) { toast('Chưa lưu được thỏa thuận. Bố mẹ thử lại nhé.'); return; }
+  render();
+  toast('🤝 Cả nhà đã thống nhất & lưu thỏa thuận khen thưởng!');
+}
+function render() { ensureToday(); renderTodayStars(); renderHeroTomato(); renderStats(); renderSources(); renderMaterials(); renderTasks(); renderSummary(); renderPriority(); renderPrep(); renderParent(); renderRewards(); renderLibrary(); renderGmailStatus(); renderTimer(); renderBreakScreen(); renderJournal(); renderRewardScreen(); renderAgreementScreen(); renderCompanion(); }
 
 function openTaskDialog(task = null, suggestedSource = 'sheet', draft = null) {
   captureDraft = draft;
@@ -821,18 +1839,20 @@ function saveTask(event) {
   if (url && !validUrl(url)) return error('Link cần bắt đầu bằng http:// hoặc https://.');
   const current = state.tasks.find((t) => t.id === editingId);
   const task = { id: current?.id || uid(), title: title.slice(0, 120), source, type: TYPE_LABELS[data.type] ? data.type : 'homework', required: data.required !== 'no', subject: String(data.subject || '').trim().slice(0, 50), due, dueTime: due ? String(data.dueTime || '') : '', plan, materials: String(data.materials || '').trim().slice(0, 240), url, note: String(data.note || '').trim().slice(0, 300), evidenceText: current?.evidenceText || captureDraft?.text || '', evidenceImage: current?.evidenceImage || captureDraft?.image || null, imageTaskId: current?.imageTaskId || null, studyMsByDay: current?.studyMsByDay || {}, studyAdvice: current?.studyAdvice || '', rewardChoice: current?.rewardChoice || null, momRewardedAt: current?.momRewardedAt || null, done: current?.done || false, completedAt: current?.completedAt || null, completedOn: current?.completedOn || null, createdAt: current?.createdAt || new Date().toISOString() };
+  const wasResolved = sourcesResolved();
   const oldIndex = current ? state.tasks.indexOf(current) : -1;
   const previousSources = [...state.daily.sources];
   const previousStatus = { ...state.daily.sourceStatus };
   if (current) state.tasks[oldIndex] = task; else state.tasks.push(task);
   if (!current || current.source !== source) { const group = SOURCE_GROUPS.find((item) => item.id === source); if (group) { state.daily.sourceStatus[source] = 'has'; state.daily.sources = [...new Set([...state.daily.sources, source])]; } }
   if (!persist()) { if (current) state.tasks[oldIndex] = current; else state.tasks.pop(); state.daily.sources = previousSources; state.daily.sourceStatus = previousStatus; return error('Chưa lưu được bài hoặc ảnh quá lớn. Con thử dùng ảnh nhỏ hơn nhé.'); }
-  const imageSource = !current && captureDraft?.image ? source : null;
   $('#taskDialog').close();
+  if ($('#sourceDetailDialog').open) $('#sourceDetailDialog').close();
   captureDraft = null;
   render();
-  if (imageSource && SOURCE_GROUPS.some((group) => group.id === imageSource)) openSourceDetail(imageSource);
+  setTab('summary');
   toast(current ? 'Cà chua đã lưu bài rồi!' : 'Đã ghi bài mới rồi!');
+  checkSourcesMilestone(wasResolved);
   return true;
 }
 function openTaskReward(task) {
@@ -853,7 +1873,13 @@ function chooseTaskReward(choice) {
   $('#taskRewardDialog').close();
   rewardTaskId = null;
   render();
-  toast(choice === 'app' ? 'Cà chua tặng con 1 ngôi sao! ⭐' : 'Đã ghi lời nhắn cho mẹ ở “Mẹ xem nhanh”. 💌');
+  const todayTasks = state.tasks.filter(isTodayTask);
+  if (todayTasks.length > 0 && todayTasks.every((t) => t.done)) {
+    setTab('journal');
+    toast('🎉 Con đã xong tất cả bài hôm nay! Cà Chua mời con trả lời phỏng vấn Nhật ký nhé!', { mood: 'laugh', kind: 'praise' });
+    return;
+  }
+  toast(choice === 'app' ? 'Cà chua tặng con 1 ngôi sao! ⭐' : 'Đã ghi lời nhắn cho mẹ ở “Mẹ xem nhanh”. 💌', { mood: 'laugh', kind: 'praise' });
 }
 function confirmMomReward(id) {
   const task = state.tasks.find((item) => item.id === id);
@@ -861,12 +1887,17 @@ function confirmMomReward(id) {
   task.momRewardedAt = new Date().toISOString();
   if (!persist()) { task.momRewardedAt = null; toast('Chưa lưu được. Mẹ thử lại nhé.'); return; }
   render();
-  toast('Cà chua đã ghi lại lời khen của mẹ! 💚');
+  toast('Cà chua đã ghi lại lời khen của mẹ! 💚', { mood: 'laugh', kind: 'praise' });
 }
-function actOnTask(action, id) {
+function actOnTask(action, id, originEl = null) {
   const task = state.tasks.find((t) => t.id === id);
   if (!task) return;
   if (action === 'toggle') {
+    if (!task.done && isTaskLocked(task)) {
+      render();
+      toast('Con làm xong hết bài bắt buộc hôm nay trước để mở khóa bài này nhé! 🔒', { mood: 'surprised' });
+      return;
+    }
     const previous = { done: task.done, completedAt: task.completedAt, completedOn: task.completedOn, rewardChoice: task.rewardChoice, momRewardedAt: task.momRewardedAt, studyAdvice: task.studyAdvice, studyMsByDay: { ...task.studyMsByDay }, timer: { ...state.timer } };
     if (!task.done && state.timer.taskId === id) settleFocusTime();
     task.done = !task.done;
@@ -874,15 +1905,31 @@ function actOnTask(action, id) {
     task.completedOn = task.done ? todayISO() : null;
     if (!task.done) { task.rewardChoice = null; task.momRewardedAt = null; task.studyAdvice = ''; }
     else task.studyAdvice = makeStudyAdvice(task);
-    if (task.done && state.timer.taskId === id) state.timer = { phase: 'idle', endAt: null, breakEndedAt: null, taskId: null, remainingMs: 0, resumePhase: null, focusStartedAt: null };
+    if (task.done && state.timer.taskId === id && !['break', 'ready'].includes(state.timer.phase)) {
+      state.timer = { phase: 'idle', endAt: null, breakEndedAt: null, taskId: id, remainingMs: 0, resumePhase: null, focusStartedAt: null, recallCount: 0, lastRecallAt: null, parentNotifiedAt: null };
+    }
     if (!persist()) {
       Object.assign(task, { done: previous.done, completedAt: previous.completedAt, completedOn: previous.completedOn, rewardChoice: previous.rewardChoice, momRewardedAt: previous.momRewardedAt, studyAdvice: previous.studyAdvice, studyMsByDay: previous.studyMsByDay });
       state.timer = previous.timer;
-      render(); toast('Chưa lưu được bài. Con thử lại nhé.'); return;
+      render(); toast('Chưa lưu được bài. Con thử lại nhé.', { mood: 'surprised' }); return;
     }
     render();
-    if (task.done) openTaskReward(task);
-    else toast('Đã chuyển bài về “Chưa xong”.');
+    if (task.done) {
+      celebrateTaskCompletion(originEl);
+      const todayTasks = state.tasks.filter(isTodayTask);
+      const now = new Date();
+      const before2130 = now.getHours() < 21 || (now.getHours() === 21 && now.getMinutes() < 30);
+      if (todayTasks.length > 0 && todayTasks.every((t) => t.done) && before2130) {
+        triggerTomatoPraise('all_done_before_2130', false);
+      } else if (todayEarnedStars() === 1) {
+        triggerTomatoPraise('first_task', false);
+      }
+      setTimeout(() => {
+        if (task.done && !task.rewardChoice && !$('#taskRewardDialog').open) openTaskReward(task);
+      }, 1150);
+    } else {
+      toast('Đã chuyển bài về “Chưa xong”.');
+    }
   }
   if (action === 'reward') openTaskReward(task);
   if (action === 'edit') openTaskDialog(task);
@@ -909,19 +1956,17 @@ function actOnTask(action, id) {
     persist(); render(); toast('Đã xóa việc.');
   }
   if (action === 'focus') {
-    if (!sourcesResolved()) { setTab('summary'); toast('Con xem đủ 7 nơi giao bài ở bước 1 trước nhé.'); return; }
-    const requiredTonight = sortTasks(state.tasks.filter((item) => !item.done && item.required !== false && isTodayTask(item)));
-    if (task.required === false && requiredTonight.length && !confirm(`Con còn ${requiredTonight.length} bài bắt buộc trong kế hoạch tối nay, ví dụ “${requiredTonight[0].title}”. Con vẫn muốn làm bài khuyến khích trước?`)) return;
-    const missingBasics = PREP_BASICS.filter(([key]) => !state.daily.prepBasics.includes(key));
-    const missingMaterials = taskMaterialItems(task).filter(({ key }) => !state.daily.materials.includes(key));
-    if ((missingBasics.length || missingMaterials.length) && confirm(`Còn ${missingBasics.length + missingMaterials.length} mục chuẩn bị chưa đánh dấu cho bài này. Bấm OK để xem màn Chuẩn bị đồ, hoặc Hủy để học tiếp.`)) { setTab('prep'); return; }
+    if (!sourcesResolved()) { setTab('summary'); toast('Con xem đủ 7 nơi giao bài ở bước 1 trước nhé.', { mood: 'surprised' }); return; }
+    if (isTaskLocked(task)) { toast('Con làm xong hết bài bắt buộc hôm nay trước để mở khóa bài này nhé! 🔒', { mood: 'surprised' }); return; }
+    const prep = prepStatus();
+    if (!prep.allGlobalReady) { setTab('prep'); toast(`Còn ${prep.globalRemaining} mục chuẩn bị chưa tích đủ. Con tích hết để hiện nút Start nhé!`, { mood: 'surprised' }); return; }
     settleFocusTime();
-    startStudyClock(); state.timer = { phase: 'focus', endAt: Date.now() + FOCUS_MS, breakEndedAt: null, taskId: id, remainingMs: 0, resumePhase: null, focusStartedAt: Date.now() }; unlockAudio(); persist(); setTab('timer'); renderRewards(); renderTimer(); $('#timerTitle').scrollIntoView({ behavior: 'smooth', block: 'center' }); toast(`Bắt đầu học: ${task.title}`);
+    startStudyClock(); state.timer = { phase: 'focus', endAt: Date.now() + FOCUS_MS, breakEndedAt: null, taskId: id, remainingMs: 0, resumePhase: null, focusStartedAt: Date.now() }; unlockAudio(); persist(); setTab('timer'); renderRewards(); renderTimer(); renderCompanion(); $('#timerTitle').scrollIntoView({ behavior: 'smooth', block: 'center' }); toast(`Bắt đầu học: ${task.title}`, { mood: 'focused' });
   }
 }
 
 function setTab(tab) {
-  if (['priority', 'prep', 'timer'].includes(tab) && !sourcesResolved() && !(tab === 'timer' && state.timer.phase !== 'idle')) { toast('Con xem đủ 7 nơi giao bài ở bước 1 trước nhé.'); return; }
+  if (['priority', 'prep', 'timer'].includes(tab) && !sourcesResolved() && !(tab === 'timer' && state.timer.phase !== 'idle')) { toast('Ồ! Mình xem đủ 7 nơi giao bài ở Bước 1 trước nhé!', { mood: 'surprised' }); return; }
   currentTab = tab;
   $$('.tab[data-tab]').forEach((button) => { const active = button.dataset.tab === tab; button.classList.toggle('active', active); if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current'); });
   $('#todayPanel').classList.add('hidden');
@@ -929,13 +1974,19 @@ function setTab(tab) {
   $('#priorityPanel').classList.toggle('hidden', tab !== 'priority');
   $('#prepPanel').classList.toggle('hidden', tab !== 'prep');
   $('#timerPanel').classList.toggle('hidden', tab !== 'timer');
+  $('#breakPanel').classList.toggle('hidden', tab !== 'break');
+  $('#journalPanel').classList.toggle('hidden', tab !== 'journal');
+  $('#rewardPanel').classList.toggle('hidden', tab !== 'reward');
+  $('#agreementPanel').classList.toggle('hidden', tab !== 'agreement');
   $('#upcomingPanel').classList.toggle('hidden', tab !== 'upcoming');
   $('#libraryPanel').classList.toggle('hidden', tab !== 'library');
   $('#wardrobePanel').classList.toggle('hidden', tab !== 'wardrobe');
   $('#parentPanel').classList.toggle('hidden', tab !== 'parent');
   $('#moreMenu').classList.add('hidden');
   $('#moreButton').setAttribute('aria-expanded', 'false');
-  $('#moreButton').classList.toggle('active', ['upcoming', 'library', 'wardrobe', 'parent'].includes(tab));
+  $('#moreButton').classList.toggle('active', ['agreement', 'upcoming', 'library', 'wardrobe', 'parent'].includes(tab));
+  renderCompanion();
+  renderHeroStepDots();
   if (window.scrollTo) window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
@@ -943,24 +1994,88 @@ function unlockAudio() { try { audioContext ||= new (window.AudioContext || wind
 function playFocusNote() {
   if (!audioContext || state.musicVolume <= 0) return;
   try {
-    const melody = [392, 494, 587, 494, 440, 523, 659, 523];
+    const melody = [261.63, 329.63, 392.00, 493.88, 440.00, 392.00, 329.63, 293.66];
+    const now = audioContext.currentTime;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.value = melody[musicStep++ % melody.length];
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.16 * state.musicVolume / 100, now + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.68);
+    oscillator.connect(gain).connect(audioContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now + 0.7);
+  } catch { /* Trình duyệt vẫn có thể hiện hình khi không phát được nhạc. */ }
+}
+function playBreakNote() {
+  if (!audioContext || state.musicVolume <= 0) return;
+  try {
+    const melody = [523.25, 659.25, 783.99, 659.25, 880.00, 783.99, 659.25, 587.33, 523.25, 659.25, 783.99, 1046.50, 880.00, 783.99, 659.25, 587.33];
+    const step = musicStep++;
     const now = audioContext.currentTime;
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
     oscillator.type = 'triangle';
-    oscillator.frequency.value = melody[musicStep++ % melody.length];
+    oscillator.frequency.value = melody[step % melody.length];
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.25 * state.musicVolume / 100, now + 0.04);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+    gain.gain.exponentialRampToValueAtTime(0.24 * state.musicVolume / 100, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.23);
     oscillator.connect(gain).connect(audioContext.destination);
     oscillator.start(now);
-    oscillator.stop(now + 0.43);
+    oscillator.stop(now + 0.24);
+    if (step % 4 === 0) {
+      const bass = audioContext.createOscillator();
+      const bassGain = audioContext.createGain();
+      bass.type = 'sine';
+      bass.frequency.value = step % 8 === 0 ? 261.63 : 196.00;
+      bassGain.gain.setValueAtTime(0.0001, now);
+      bassGain.gain.exponentialRampToValueAtTime(0.14 * state.musicVolume / 100, now + 0.02);
+      bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+      bass.connect(bassGain).connect(audioContext.destination);
+      bass.start(now);
+      bass.stop(now + 0.23);
+    }
   } catch { /* Trình duyệt vẫn có thể hiện hình khi không phát được nhạc. */ }
 }
+function warningChime() {
+  try {
+    if (!audioContext) return;
+    [587.33, 880.00].forEach((freq, index) => {
+      const start = audioContext.currentTime + index * 0.16;
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.16, start + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.28);
+      oscillator.connect(gain).connect(audioContext.destination);
+      oscillator.start(start);
+      oscillator.stop(start + 0.29);
+    });
+  } catch { /* Vẫn có tín hiệu hình ảnh trên màn hình. */ }
+}
 function syncFocusMusic() {
-  const shouldPlay = state.musicEnabled && state.musicVolume > 0 && state.timer.phase === 'focus' && audioContext;
-  if (shouldPlay && !musicHandle) { playFocusNote(); musicHandle = setInterval(playFocusNote, 550); }
-  if (!shouldPlay && musicHandle) { clearInterval(musicHandle); musicHandle = null; }
+  const targetMode = state.musicEnabled && state.musicVolume > 0 && audioContext && ['focus', 'break'].includes(state.timer.phase)
+    ? state.timer.phase
+    : null;
+  if (musicHandle && musicMode !== targetMode) {
+    clearInterval(musicHandle);
+    musicHandle = null;
+    musicMode = null;
+  }
+  if (targetMode && !musicHandle) {
+    musicMode = targetMode;
+    musicStep = 0;
+    if (targetMode === 'break') {
+      playBreakNote();
+      musicHandle = setInterval(playBreakNote, 280);
+    } else {
+      playFocusNote();
+      musicHandle = setInterval(playFocusNote, 760);
+    }
+  }
 }
 function toggleMusic() {
   state.musicEnabled = !state.musicEnabled;
@@ -971,7 +2086,11 @@ function toggleMusic() {
 function previewMusic() {
   unlockAudio();
   if (!audioContext) { toast('Thiết bị này chưa phát được nhạc.'); return; }
-  [50, 380, 710].forEach((delay) => setTimeout(playFocusNote, delay));
+  if (state.timer.phase === 'break') {
+    [40, 260, 480, 700].forEach((delay) => setTimeout(playBreakNote, delay));
+  } else {
+    [50, 460, 870].forEach((delay) => setTimeout(playFocusNote, delay));
+  }
 }
 function bell() {
   try {
@@ -986,66 +2105,527 @@ function bell() {
     oscillator.start(); oscillator.stop(audioContext.currentTime + 0.56);
   } catch { /* Vẫn có tín hiệu trên màn hình. */ }
 }
+function speakReminder(text) {
+  const synth = window.speechSynthesis;
+  const Utterance = window.SpeechSynthesisUtterance;
+  if (!synth || !Utterance) return;
+  try {
+    synth.cancel();
+    const message = new Utterance(text);
+    message.lang = 'vi-VN';
+    message.rate = 1;
+    message.pitch = 1.08;
+    const vietnameseVoice = (synth.getVoices?.() || []).find((voice) => voice.lang?.toLowerCase().startsWith('vi'));
+    if (vietnameseVoice) message.voice = vietnameseVoice;
+    synth.speak(message);
+  } catch { /* Trình duyệt không hỗ trợ đọc tiếng nói. */ }
+}
+function parentAlertChime() {
+  try {
+    if (!audioContext) return;
+    [784, 659, 784, 988].forEach((freq, index) => {
+      const start = audioContext.currentTime + index * 0.17;
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = 'triangle';
+      oscillator.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.22, start + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.28);
+      oscillator.connect(gain).connect(audioContext.destination);
+      oscillator.start(start);
+      oscillator.stop(start + 0.29);
+    });
+  } catch { /* Vẫn hiển thị cảnh báo trên màn hình. */ }
+}
+function buildParentAlertMessage(timeLabel = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })) {
+  const task = state.tasks.find((x) => x.id === state.timer.taskId);
+  return `🍅 Porodomo báo bố mẹ: Lúc ${timeLabel}, Cà Chua đã gọi 3 lần sau giờ nghỉ 5 phút nhưng con chưa bấm quay lại bàn học${task ? ` (bài: ${task.title})` : ''}. Bố mẹ nhắc con quay lại bàn học nhé!`;
+}
+async function sendParentExternalAlert(message) {
+  const cfg = state.parentNotify || {};
+  const channels = ['Ghi vào Mẹ xem nhanh'];
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try { new Notification('Porodomo — Báo bố mẹ', { body: message }); channels.push('Thông báo trình duyệt'); } catch { /* Không gửi được thông báo đẩy. */ }
+  }
+  if (cfg.telegramToken && cfg.telegramChatId) {
+    try {
+      const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(cfg.telegramToken)}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: cfg.telegramChatId, text: message })
+      });
+      channels.push(res.ok ? 'Đã gửi Telegram' : 'Telegram lỗi kết nối');
+    } catch { channels.push('Telegram lỗi mạng'); }
+  }
+  if (validUrl(cfg.webhookUrl) && cfg.webhookUrl) {
+    try {
+      const res = await fetch(cfg.webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: message, content: message, app: 'Porodomo', time: new Date().toISOString() })
+      });
+      channels.push(res.ok ? 'Đã gửi Webhook' : 'Webhook lỗi phản hồi');
+    } catch { channels.push('Webhook lỗi mạng'); }
+  }
+  return channels.join(' · ');
+}
+async function notifyParentsMissedReturn(sound = true) {
+  const now = Date.now();
+  const timeLabel = new Date(now).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  const message = buildParentAlertMessage(timeLabel);
+  state.timer.parentNotifiedAt = now;
+  state.daily.parentAlerts ||= [];
+  const entry = { at: now, timeLabel, message, channelStatus: 'Đang gửi thông báo...' };
+  state.daily.parentAlerts.push(entry);
+  if (sound) {
+    parentAlertChime();
+    speakReminder('Bố mẹ ơi, con chưa quay lại bàn học sau ba lần Cà Chua gọi.');
+    toast('📣 Đã gọi 3 lần chưa thấy con quay lại! Đã báo cho bố mẹ.');
+  }
+  persist();
+  renderParentNotifySection();
+  entry.channelStatus = await sendParentExternalAlert(message);
+  persist();
+  renderParentNotifySection();
+  renderBreakScreen();
+  renderTimer();
+}
+function processRecall(sound = false) {
+  const timer = state.timer;
+  const now = Date.now();
+  if (timer.phase === 'break' && timer.endAt) {
+    const remaining = Math.max(0, timer.endAt - now);
+    if (remaining > 0 && remaining <= RECALL_BEFORE_BREAK_END_MS && (timer.recallCount || 0) < 1) {
+      timer.recallCount = 1;
+      timer.lastRecallAt = now;
+      if (sound) {
+        warningChime();
+        speakReminder('Cà Chua gọi lần một: Sắp hết giờ nghỉ rồi, con quay lại bàn học nhé!');
+        toast('🍅 Lần gọi 1/3: Sắp hết giờ nghỉ, con quay lại bàn học nhé!');
+      }
+      persist();
+    }
+    return;
+  }
+  if (timer.phase === 'ready') {
+    if ((timer.recallCount || 0) < 2) {
+      timer.recallCount = 2;
+      timer.lastRecallAt = now;
+      if (sound) {
+        bell();
+        speakReminder('Cà Chua gọi lần hai: Hết năm phút nghỉ rồi, quay lại bàn học cùng Cà Chua nào!');
+        toast('🔔 Lần gọi 2/3: Hết giờ nghỉ rồi, con quay lại bàn học nhé!');
+      }
+      persist();
+      return;
+    }
+    if (timer.recallCount === 2 && now - (timer.lastRecallAt || timer.breakEndedAt || now) >= RECALL_REPEAT_MS) {
+      timer.recallCount = 3;
+      timer.lastRecallAt = now;
+      if (sound) {
+        warningChime();
+        speakReminder('Cà Chua gọi lần ba: Nếu con chưa quay lại bàn học, Cà Chua sẽ báo cho bố mẹ biết nhé!');
+        toast('⚠️ Lần gọi 3/3 (lần cuối): Quay lại bàn học ngay để không báo bố mẹ nhé!');
+      }
+      persist();
+      return;
+    }
+    if (timer.recallCount >= 3 && !timer.parentNotifiedAt && now - (timer.lastRecallAt || now) >= RECALL_REPEAT_MS) {
+      notifyParentsMissedReturn(sound);
+    }
+  }
+}
 function advanceTimer(sound = false) {
   const timer = state.timer;
-  if (!['focus', 'break'].includes(timer.phase) || !timer.endAt || Date.now() < timer.endAt) return;
+  if (timer.phase === 'ready') {
+    processRecall(sound);
+    return;
+  }
+  if (!['focus', 'break'].includes(timer.phase) || !timer.endAt) return;
+  if (Date.now() < timer.endAt) {
+    if (timer.phase === 'break') processRecall(sound);
+    return;
+  }
   if (timer.phase === 'focus') {
     settleFocusTime();
-    if (Date.now() < timer.endAt + BREAK_MS) { timer.phase = 'break'; timer.endAt += BREAK_MS; timer.breakEndedAt = null; if (sound) { bell(); toast('Đã học 25 phút. Con nghỉ 5 phút nhé!'); } }
-    else { timer.phase = 'ready'; timer.breakEndedAt = timer.endAt + BREAK_MS; timer.endAt = null; if (sound) { bell(); toast('Đã hết 5 phút nghỉ. Con quay lại bài đang làm nhé!'); } }
-  } else { timer.phase = 'ready'; timer.breakEndedAt = timer.endAt; timer.endAt = null; if (sound) { bell(); toast('Đã hết 5 phút nghỉ. Con quay lại bài đang làm nhé!'); } }
+    if (Date.now() < timer.endAt + BREAK_MS) {
+      timer.phase = 'break';
+      timer.endAt += BREAK_MS;
+      timer.breakEndedAt = null;
+      timer.recallCount = 0;
+      timer.lastRecallAt = null;
+      timer.parentNotifiedAt = null;
+      if (sound) {
+        bell();
+        setTab('break');
+        triggerTomatoPraise('focus_25m', true);
+      }
+    } else {
+      timer.phase = 'ready';
+      timer.breakEndedAt = timer.endAt + BREAK_MS;
+      timer.endAt = null;
+      processRecall(sound);
+    }
+  } else {
+    timer.phase = 'ready';
+    timer.breakEndedAt = timer.endAt;
+    timer.endAt = null;
+    processRecall(sound);
+  }
   syncFocusMusic();
   persist();
 }
 function timeText(ms) { const seconds = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`; }
+function recallCopy(timer) {
+  const count = Number(timer.recallCount) || 0;
+  if (timer.parentNotifiedAt) {
+    return {
+      calling: true,
+      parentAlert: true,
+      badge: 'Đã gọi 3/3 · Đã báo bố mẹ',
+      heading: '📣 Cà Chua đã gọi 3 lần và báo cho bố mẹ biết!',
+      message: 'Khi con quay lại bàn học, con bấm nút xác nhận bên dưới để Cà Chua biết và bắt đầu phiên Pomodoro 25 phút mới nhé.'
+    };
+  }
+  if (count === 3) {
+    return {
+      calling: true,
+      parentAlert: false,
+      badge: 'Lần gọi 3/3 (Cuối)',
+      heading: '⚠️ Cà Chua gọi lần 3: Quay lại bàn học ngay nhé!',
+      message: 'Đây là lần gọi thứ 3! Nếu con chưa bấm “Con đã quay lại bàn học”, Cà Chua sẽ tự động thông báo cho bố mẹ biết.'
+    };
+  }
+  if (count === 2) {
+    return {
+      calling: true,
+      parentAlert: false,
+      badge: 'Lần gọi 2/3',
+      heading: '🔔 Cà Chua gọi lần 2: Hết 5 phút nghỉ rồi!',
+      message: 'Mình quay lại bàn học thôi nào! Con ngồi vào bàn rồi thì bấm nút bên dưới để bắt đầu phiên Pomodoro mới.'
+    };
+  }
+  if (count === 1) {
+    return {
+      calling: true,
+      parentAlert: false,
+      badge: 'Lần gọi 1/3',
+      heading: '🍅 Cà Chua gọi lần 1: Sắp hết giờ nghỉ rồi!',
+      message: 'Còn ít giây nữa là hết 5 phút nghỉ. Con chuẩn bị quay lại bàn học và bấm nút bên dưới khi đã ngồi vào bàn nhé!'
+    };
+  }
+  return {
+    calling: false,
+    parentAlert: false,
+    badge: timer.phase === 'break' ? 'Đang nghỉ 5 phút' : 'Chưa vào giờ nghỉ',
+    heading: timer.phase === 'break' ? '☕ Con cứ thư giãn, trước khi hết giờ Cà Chua sẽ gọi nhé!' : 'Cà Chua đang canh giờ nghỉ cho con',
+    message: 'Trong 5 phút nghỉ, con chọn 1 trong 3 hoạt động bên dưới. Trước khi hết giờ nghỉ 15 giây, Cà Chua sẽ gọi con quay lại bàn học (tối đa 3 lần).'
+  };
+}
+function renderBreakActivityStage() {
+  const stage = $('#breakActivityStage');
+  if (!stage) return;
+  $$('.break-choice-btn').forEach((btn) => btn.classList.toggle('active', btn.dataset.breakActivity === currentBreakActivity));
+  if (currentBreakActivity === 'eye') {
+    const step = EYE_EXERCISES[eyeStepIndex % EYE_EXERCISES.length];
+    stage.innerHTML = `
+      <div class="activity-stage-header">
+        <div><p class="eyebrow">VIDEO HƯỚNG DẪN CÙNG CÀ CHUA</p><h4>👁️ Luyện mắt 5 phút</h4></div>
+        <div class="activity-stage-controls">
+          <button class="button button-quiet button-small" type="button" data-eye-nav="-1">← Trước</button>
+          <button class="button button-primary button-small" type="button" data-activity-toggle>${breakActivityPlaying ? '⏸ Tạm dừng' : '▶ Phát tiếp'}</button>
+          <button class="button button-quiet button-small" type="button" data-eye-nav="1">Tiếp →</button>
+        </div>
+      </div>
+      <div class="eye-video-screen eye-mode-${esc(step.id)}" aria-hidden="true">
+        <div class="eye-tomato-wrap">${tomatoSvg('happy')}</div>
+        ${step.id === 'blink' ? '' : '<span class="eye-focus-dot"></span>'}
+      </div>
+      <div class="activity-step-pills">${EYE_EXERCISES.map((item, idx) => `<button class="activity-step-pill ${idx === eyeStepIndex ? 'active' : ''}" type="button" data-eye-step="${idx}">Bước ${idx + 1}</button>`).join('')}</div>
+      <div class="activity-guide-card"><strong>${esc(step.title)}</strong><span>${esc(step.detail)}</span></div>`;
+    return;
+  }
+  if (currentBreakActivity === 'exercise') {
+    const step = LIGHT_EXERCISES[exerciseStepIndex % LIGHT_EXERCISES.length];
+    stage.innerHTML = `
+      <div class="activity-stage-header">
+        <div><p class="eyebrow">VẬN ĐỘNG NHẸ THEO NHẠC VUI</p><h4>🤸 Tập thể dục cùng Cà Chua</h4></div>
+        <div class="activity-stage-controls">
+          <button class="button button-quiet button-small" type="button" data-exercise-nav="-1">← Trước</button>
+          <button class="button button-primary button-small" type="button" data-activity-toggle>${breakActivityPlaying ? '⏸ Tạm dừng' : '▶ Phát tiếp'}</button>
+          <button class="button button-quiet button-small" type="button" data-exercise-nav="1">Tiếp →</button>
+        </div>
+      </div>
+      <div class="exercise-stage-screen exercise-mode-${esc(step.id)}" aria-hidden="true">
+        ${tomatoSvg('happy', { extraClass: 'exercise-tomato' })}
+      </div>
+      <div class="activity-step-pills">${LIGHT_EXERCISES.map((item, idx) => `<button class="activity-step-pill ${idx === exerciseStepIndex ? 'active' : ''}" type="button" data-exercise-step="${idx}">Động tác ${idx + 1}</button>`).join('')}</div>
+      <div class="activity-guide-card"><strong>${esc(step.title)}</strong><span>${esc(step.detail)}</span></div>`;
+    return;
+  }
+  const challenge = SECRET_CHALLENGES[challengeIndex % SECRET_CHALLENGES.length];
+  stage.innerHTML = `
+    <div class="activity-stage-header">
+      <div><p class="eyebrow">THỬ THÁCH BÍ MẬT &amp; TỰ DO NGHỈ NGƠI</p><h4>🎁 Con tự chọn cách thư giãn 5 phút</h4></div>
+      <button id="nextSecretChallenge" class="button button-primary button-small" type="button">🎲 Đổi thử thách bí mật</button>
+    </div>
+    <div class="challenge-box">
+      <strong>${esc(challenge)}</strong>
+      <span class="muted">Hoặc nếu thích nghỉ tự do, con có thể chọn một trong các gợi ý lành mạnh bên dưới:</span>
+    </div>
+    <div class="free-ideas-grid">
+      <div class="free-idea-card">
+        <strong>📖 Tự do đọc sách</strong>
+        <p>Đọc một mẩu truyện ngắn hoặc trang sách yêu thích để thư giãn đầu óc.</p>
+        <button id="breakOpenLibraryBtn" class="button button-quiet button-small" type="button">📚 Mở Góc truyện hay</button>
+      </div>
+      <div class="free-idea-card">
+        <strong>🚶 Đi bộ nhẹ nhàng</strong>
+        <p>Đứng dậy đi lại quanh phòng, ra ban công hít thở khí trời cho đỡ mỏi chân.</p>
+      </div>
+      <div class="free-idea-card">
+        <strong>🧩 Chơi tự do nhẹ nhàng</strong>
+        <p>Chơi một món đồ chơi nhỏ, nặn đất sét hoặc vuốt ve thú cưng (tránh game điện thoại).</p>
+      </div>
+    </div>`;
+}
+function returnActionInfo() {
+  const currentTask = state.tasks.find((x) => x.id === state.timer.taskId);
+  if (currentTask && !currentTask.done) {
+    return {
+      mode: 'continue_task',
+      task: currentTask,
+      subject: studySubject(currentTask),
+      buttonText: `✓ Con quay lại rồi! Học tiếp “${currentTask.title}”`
+    };
+  }
+  const subject = currentTask ? studySubject(currentTask) : '';
+  const sameSubjectNext = subject
+    ? sortTasks(state.tasks.filter((t) => !t.done && !isTaskLocked(t) && isTodayTask(t) && studySubject(t).toLocaleLowerCase('vi') === subject.toLocaleLowerCase('vi')))[0]
+    : null;
+  if (sameSubjectNext) {
+    return {
+      mode: 'continue_subject',
+      task: sameSubjectNext,
+      subject,
+      buttonText: `✓ Con quay lại rồi! Học tiếp môn ${subject}`
+    };
+  }
+  return {
+    mode: 'pick_next',
+    task: null,
+    subject,
+    buttonText: '🏁 Con quay lại rồi! Chọn bài tiếp theo'
+  };
+}
+function renderBreakScreen() {
+  const t = state.timer;
+  const info = recallCopy(t);
+  const returnInfo = returnActionInfo();
+  const clockEl = $('#breakClockDisplay');
+  if (!clockEl) return;
+  clockEl.textContent = t.phase === 'break' ? timeText(t.endAt - Date.now()) : t.phase === 'paused' && t.resumePhase === 'break' ? timeText(t.remainingMs) : t.phase === 'ready' ? '00:00' : '05:00';
+  $('#breakPhaseBadge').textContent = t.phase === 'break' ? 'ĐANG NGHỈ 5 PHÚT' : t.phase === 'ready' ? 'HẾT GIỜ NGHỈ' : t.phase === 'focus' ? 'ĐANG HỌC (25 PHÚT)' : 'SẴN SÀNG NGHỈ';
+  $('#startBreakNowBtn').classList.toggle('hidden', t.phase === 'break' || t.phase === 'ready');
+  const card = $('#breakRecallCard');
+  card.classList.toggle('is-calling', info.calling && !info.parentAlert);
+  card.classList.toggle('is-parent-alert', info.parentAlert);
+  const dotsWrap = $('#breakRecallDots');
+  if (dotsWrap) {
+    const count = Number(t.recallCount) || 0;
+    [...dotsWrap.children].forEach((dot, idx) => {
+      dot.classList.toggle('is-called', idx < count);
+      dot.classList.toggle('is-alert', Boolean(t.parentNotifiedAt));
+    });
+  }
+  $('#breakRecallBadge').textContent = info.badge;
+  $('#breakRecallHeading').textContent = info.heading;
+  $('#breakRecallMessage').textContent = info.message;
+  const returnBtn = $('#confirmReturnBtn');
+  returnBtn.textContent = returnInfo.buttonText;
+  returnBtn.classList.toggle('hidden', !(info.calling || t.phase === 'break' || t.phase === 'ready'));
+  const alertBox = $('#parentAlertBox');
+  alertBox.classList.toggle('hidden', !t.parentNotifiedAt);
+  if (t.parentNotifiedAt) {
+    const latest = (state.daily.parentAlerts || []).slice(-1)[0];
+    $('#parentAlertSummary').textContent = latest ? `${latest.message} (${latest.channelStatus})` : buildParentAlertMessage();
+    const cfg = state.parentNotify || {};
+    $('#sendParentWebhookNowBtn').classList.toggle('hidden', !(cfg.telegramToken && cfg.telegramChatId) && !cfg.webhookUrl);
+    $('#sendParentGmailNowBtn').classList.toggle('hidden', !(gmailToken && parentEmail));
+  }
+  if (!stageMountedOnce) { renderBreakActivityStage(); stageMountedOnce = true; }
+}
+function confirmBackToDesk() {
+  const onTime = !state.timer.parentNotifiedAt;
+  const returnInfo = returnActionInfo();
+  if (returnInfo.mode === 'pick_next') {
+    state.timer = {
+      phase: 'idle',
+      endAt: null,
+      breakEndedAt: null,
+      taskId: null,
+      remainingMs: 0,
+      resumePhase: null,
+      focusStartedAt: null,
+      recallCount: 0,
+      lastRecallAt: null,
+      parentNotifiedAt: null
+    };
+    persist();
+    syncFocusMusic();
+    setTab('priority');
+    render();
+    if (onTime) triggerTomatoPraise('return_on_time', true);
+    else toast(returnInfo.subject ? `🏁 Đã xong môn ${returnInfo.subject}! Con chọn môn tiếp theo nhé!` : '🏁 Con hãy chọn môn học tiếp theo trên Chặng đua nhé!');
+    return;
+  }
+  const prep = prepStatus();
+  if (!prep.allGlobalReady) {
+    setTab('prep');
+    toast(`Con kiểm tra lại ${prep.globalRemaining} mục chuẩn bị ở Bước 3 trước khi bắt đầu phiên mới nhé!`, { mood: 'surprised' });
+    return;
+  }
+  unlockAudio();
+  startStudyClock();
+  state.timer = {
+    phase: 'focus',
+    endAt: Date.now() + FOCUS_MS,
+    breakEndedAt: null,
+    taskId: returnInfo.task.id,
+    remainingMs: 0,
+    resumePhase: null,
+    focusStartedAt: Date.now(),
+    recallCount: 0,
+    lastRecallAt: null,
+    parentNotifiedAt: null
+  };
+  persist();
+  setTab('timer');
+  renderRewards();
+  renderTimer();
+  renderBreakScreen();
+  renderCompanion();
+  if (onTime) triggerTomatoPraise('return_on_time', true);
+  else toast(returnInfo.mode === 'continue_subject' ? `🍅 Bắt đầu bài tiếp theo môn ${returnInfo.subject}: ${returnInfo.task.title}!` : `🍅 Tiếp tục học “${returnInfo.task.title}” (25 phút mới)!`, { mood: 'focused' });
+}
+function startBreakNow() {
+  unlockAudio();
+  startStudyClock();
+  state.timer = {
+    phase: 'break',
+    endAt: Date.now() + BREAK_MS,
+    breakEndedAt: null,
+    taskId: state.timer.taskId,
+    remainingMs: 0,
+    resumePhase: null,
+    focusStartedAt: null,
+    recallCount: 0,
+    lastRecallAt: null,
+    parentNotifiedAt: null
+  };
+  persist();
+  setTab('break');
+  renderRewards();
+  renderTimer();
+  renderBreakScreen();
+  toast('☕ Đã bắt đầu 5 phút nghỉ ngơi cùng Cà Chua!');
+}
 function renderTimer() {
   const t = state.timer;
   const task = state.tasks.find((x) => x.id === t.taskId);
-  const labels = { idle: 'Sẵn sàng bắt đầu', focus: 'Đang học một bài', break: 'Đang nghỉ ngắn', ready: 'Hết 5 phút nghỉ rồi', paused: 'Đã tạm dừng' };
+  const focusRemainingMs = t.phase === 'focus' && t.endAt ? Math.max(0, t.endAt - Date.now()) : 0;
+  const breakSoon = t.phase === 'focus' && focusRemainingMs > 0 && focusRemainingMs <= 10000;
+  const breakSoonSec = Math.max(1, Math.ceil(focusRemainingMs / 1000));
+  if (breakSoon && breakWarningForEndAt !== t.endAt) {
+    breakWarningForEndAt = t.endAt;
+    warningChime();
+    toast('🔔 Còn 10 giây nữa là đến giờ nghỉ 5 phút rồi!');
+  }
+  if (t.phase !== 'focus') breakWarningForEndAt = null;
+  const labels = { idle: 'Sẵn sàng bắt đầu', focus: breakSoon ? 'Sắp đến giờ nghỉ 5 phút!' : 'Đang học bài (25 phút · Nhạc nhẹ nhàng)', break: 'Giờ nghỉ 5 phút · Vui chơi & vận động!', ready: 'Hết 5 phút nghỉ rồi', paused: 'Đã tạm dừng' };
   const scenePhase = t.phase === 'paused' && t.resumePhase === 'break' ? 'break-paused' : t.phase;
   const scene = $('#timerScene');
-  if (scene.dataset.phase !== scenePhase) { scene.className = `timer-scene scene-${scenePhase}`; scene.dataset.phase = scenePhase; }
-  const captions = { idle: 'Cà chua đang đợi con chọn bài. 🍅', focus: 'Nhạc Porodomo bật, cà chua đang chạy cùng con!', break: 'Cà chua nghỉ chân ở quán nước trong 5 phút.', 'break-paused': 'Cà chua vẫn đang nghỉ ở quán nước.', ready: 'Hết giờ nghỉ rồi! Cà chua chạy về bàn, con bấm bắt đầu học tiếp nhé.', paused: 'Cà chua đang đợi con tiếp tục.' };
-  $('#sceneCaption').textContent = t.phase === 'focus' && !state.musicEnabled ? 'Cà chua đang chạy cùng con. Nhạc đang tắt.' : captions[scenePhase] || captions.idle;
+  const nextSceneClass = `timer-scene scene-${scenePhase}${breakSoon ? ' scene-break-soon' : ''}`;
+  if (scene.className !== nextSceneClass) { scene.className = nextSceneClass; scene.dataset.phase = scenePhase; }
+  const runnerMood = t.phase === 'focus' ? (breakSoon ? 'sprint' : 'focused') : t.phase === 'ready' ? (t.parentNotifiedAt ? 'worried' : 'surprised') : t.phase === 'paused' ? 'relaxed' : 'smile';
+  mountTomato($('#runnerTomatoFace'), runnerMood);
+  const restMood = t.phase === 'break' && (t.recallCount || 0) >= 1 ? 'calling' : 'relaxed';
+  mountTomato($('#restTomatoActor'), restMood, { prop: restMood === 'relaxed' ? 'cup' : '' });
+  $('.timer-card')?.classList.toggle('is-break-soon', breakSoon);
+  $('#breakSoonSceneTag')?.classList.toggle('hidden', !breakSoon);
+  const breakSoonBanner = $('#breakSoonBanner');
+  breakSoonBanner.classList.toggle('hidden', !breakSoon);
+  if (breakSoon) breakSoonBanner.textContent = `🔔 Dấu hiệu sắp nghỉ: Còn ${breakSoonSec} giây nữa là đến 5 phút nghỉ ngơi ở quán cà phê rồi!`;
+  $('#breakActivityBox').classList.toggle('hidden', t.phase !== 'break');
+  const info = recallCopy(t);
+  const returnInfo = returnActionInfo();
+  const showTimerRecall = info.calling;
+  const timerRecallBox = $('#timerRecallBox');
+  timerRecallBox.classList.toggle('hidden', !showTimerRecall);
+  timerRecallBox.classList.toggle('is-parent-alert', info.parentAlert);
+  if (showTimerRecall) {
+    $('#timerRecallTitle').textContent = `${info.heading} (${info.badge})`;
+    $('#timerRecallText').textContent = info.message;
+    $('#timerConfirmReturnBtn').textContent = returnInfo.buttonText;
+  }
+  const captions = {
+    idle: '🍅 Chạm nút xanh để chạy bộ và học cùng Cà Chua nhé!',
+    focus: state.musicEnabled ? '🍅 Cà Chua đang chạy cùng con · Nhạc nhẹ giúp tập trung!' : '🍅 Cà Chua đang chạy cùng con!',
+    break: '☕ Quán cà phê Cà Chua mở cửa rồi! Chọn trò vui ở Bước 5 nhé!',
+    'break-paused': '☕ Cà Chua đang tạm nghỉ ở quán cà phê.',
+    ready: '🔔 Hết 5 phút nghỉ rồi! Quay lại bàn học cùng Cà Chua nào!',
+    paused: '⏸ Đồng hồ đang tạm dừng.'
+  };
+  $('#sceneCaption').textContent = breakSoon ? `🔔 Còn ${breakSoonSec} giây nữa là đến giờ nghỉ 5 phút!` : captions[scenePhase] || captions.idle;
   $('#timerPhase').textContent = labels[t.phase] || labels.idle;
   $('#timerDisplay').textContent = t.phase === 'focus' || t.phase === 'break' ? timeText(t.endAt - Date.now()) : t.phase === 'paused' ? timeText(t.remainingMs) : t.phase === 'ready' ? '00:00' : '25:00';
   const overrun = t.phase === 'ready' && t.breakEndedAt ? Math.max(0, Date.now() - t.breakEndedAt) : 0;
-  $('#breakOverrun').textContent = t.phase === 'ready' ? `Hết 5 phút nghỉ rồi${overrun ? ` · quá ${timeText(overrun)}` : ''}. Con quay lại học nhé!` : '';
+  $('#breakOverrun').textContent = t.phase === 'ready' ? `⏰ Hết 5 phút nghỉ${overrun ? ` (+${timeText(overrun)})` : ''} · Bấm nút xanh để học tiếp!` : '';
   $('#breakOverrun').classList.toggle('hidden', t.phase !== 'ready');
-  $('#timerTask').textContent = task ? `Bài đang làm: ${task.title}` : 'Chọn “Học bài này” ở danh sách hoặc bắt đầu đồng hồ.';
+  $('#timerTask').textContent = task ? `📖 Đang làm: ${task.title}` : '👉 Chọn 1 bài ở Chặng đua hoặc bấm Bắt đầu học!';
   const link = $('#timerLink');
   if (task?.url && validUrl(task.url)) { link.href = task.url; link.classList.remove('hidden'); }
   else { link.removeAttribute('href'); link.classList.add('hidden'); }
+  const prep = prepStatus();
+  const needPrepFirst = t.phase === 'idle' && !prep.allGlobalReady;
   const main = $('#timerMain');
-  main.classList.toggle('hidden', ['focus', 'break'].includes(t.phase));
-  main.textContent = t.phase === 'ready' ? 'Quay lại học ngay' : t.phase === 'paused' ? 'Tiếp tục' : 'Bắt đầu học';
+  main.classList.toggle('hidden', ['focus', 'break'].includes(t.phase) || needPrepFirst || showTimerRecall);
+  main.textContent = t.phase === 'ready' ? '✓ Con quay lại bàn rồi!' : t.phase === 'paused' ? '▶ Tiếp tục học' : '▶ Bắt đầu học!';
+  $('#timerPrepPrompt').classList.toggle('hidden', !needPrepFirst);
+  if (needPrepFirst) $('#timerPrepText').textContent = `🎒 Còn ${prep.globalRemaining} thẻ chuẩn bị ở Bước 3. Tích đủ hết để mở nút học nhé!`;
   $('#timerPause').classList.toggle('hidden', !['focus', 'break'].includes(t.phase));
   $('#timerStop').classList.toggle('hidden', t.phase === 'idle');
   $('#timerComplete').classList.toggle('hidden', !task || task.done || t.phase === 'idle');
   const musicButton = $('#musicToggle');
-  musicButton.textContent = state.musicEnabled ? '♫ Nhạc Porodomo: bật' : '♫ Nhạc Porodomo: tắt';
+  musicButton.textContent = state.musicEnabled ? (t.phase === 'break' ? '♫ Nhạc vui: Bật' : '♫ Nhạc học: Bật') : '♫ Nhạc: Tắt';
   musicButton.setAttribute('aria-pressed', String(state.musicEnabled));
   $('#musicVolume').value = String(state.musicVolume);
   $('#musicVolumeValue').textContent = `${state.musicVolume}%`;
   syncFocusMusic();
 }
 function timerMain() {
+  if (state.timer.phase === 'idle' && !prepStatus().allGlobalReady) {
+    setTab('prep');
+    toast('Con hãy tích đủ tất cả đồ dùng và việc cần chuẩn bị ở Bước 3 để hiện nút Start nhé!');
+    return;
+  }
   unlockAudio();
   startStudyClock();
   const t = state.timer;
   if (t.phase === 'paused') { t.phase = t.resumePhase || 'focus'; t.endAt = Date.now() + t.remainingMs; t.remainingMs = 0; t.resumePhase = null; }
-  else { t.phase = 'focus'; t.endAt = Date.now() + FOCUS_MS; t.remainingMs = 0; }
+  else { t.phase = 'focus'; t.endAt = Date.now() + FOCUS_MS; t.remainingMs = 0; t.recallCount = 0; t.lastRecallAt = null; t.parentNotifiedAt = null; }
   if (t.phase === 'focus') { t.breakEndedAt = null; t.focusStartedAt = Date.now(); }
   else t.focusStartedAt = null;
-  persist(); renderRewards(); renderTimer();
+  persist(); renderRewards(); renderTimer(); renderBreakScreen();
 }
-function timerPause() { const t = state.timer; if (!['focus', 'break'].includes(t.phase)) return; settleFocusTime(); t.remainingMs = Math.max(0, t.endAt - Date.now()); t.resumePhase = t.phase; t.phase = 'paused'; t.endAt = null; persist(); renderTimer(); }
-function timerStop() { if (!confirm('Kết thúc đồng hồ hiện tại?')) return; settleFocusTime(); state.timer = { phase: 'idle', endAt: null, breakEndedAt: null, taskId: null, remainingMs: 0, resumePhase: null, focusStartedAt: null }; persist(); renderTimer(); }
-function completeTimerTask() {
+function timerPause() { const t = state.timer; if (!['focus', 'break'].includes(t.phase)) return; settleFocusTime(); t.remainingMs = Math.max(0, t.endAt - Date.now()); t.resumePhase = t.phase; t.phase = 'paused'; t.endAt = null; persist(); renderTimer(); renderBreakScreen(); }
+function timerStop() { if (!confirm('Kết thúc đồng hồ hiện tại?')) return; settleFocusTime(); state.timer = { phase: 'idle', endAt: null, breakEndedAt: null, taskId: null, remainingMs: 0, resumePhase: null, focusStartedAt: null, recallCount: 0, lastRecallAt: null, parentNotifiedAt: null }; persist(); renderTimer(); renderBreakScreen(); }
+function completeTimerTask(originEl = null) {
   const id = state.timer.taskId;
   const task = state.tasks.find((item) => item.id === id);
   if (state.timer.phase === 'idle' || !task || task.done) return;
-  actOnTask('toggle', id);
+  actOnTask('toggle', id, originEl);
 }
 
 function loadDemo() {
@@ -1070,8 +2650,9 @@ function init() {
   $('#taskSource').innerHTML = SOURCES.map(([id, name]) => `<option value="${id}">${esc(name)}</option>`).join('');
   ['#addTaskTop', '#addTaskInline', '#addTaskAll'].forEach((id) => $(id).addEventListener('click', () => openTaskDialog()));
   $('#taskForm').addEventListener('submit', saveTask);
-  $('#closeDialog').addEventListener('click', () => $('#taskDialog').close());
-  $('#cancelDialog').addEventListener('click', () => $('#taskDialog').close());
+  $('#closeDialog').addEventListener('click', () => { $('#taskDialog').close(); captureDraft = null; });
+  $('#cancelDialog').addEventListener('click', () => { $('#taskDialog').close(); captureDraft = null; });
+  $('#taskDialog').addEventListener('cancel', () => { captureDraft = null; });
   $$('.tab[data-tab]').forEach((button) => button.addEventListener('click', () => setTab(button.dataset.tab)));
   $('#moreButton').addEventListener('click', () => { const open = $('#moreMenu').classList.toggle('hidden'); $('#moreButton').setAttribute('aria-expanded', String(!open)); });
   $$('.filter').forEach((button) => button.addEventListener('click', () => { currentFilter = button.dataset.filter; $$('.filter').forEach((b) => b.classList.toggle('active', b === button)); renderTasks(); }));
@@ -1081,15 +2662,23 @@ function init() {
   $('#sourceDetailAdd').addEventListener('click', () => { const group = SOURCE_GROUPS.find((item) => item.id === currentSourceGroupId); $('#sourceDetailDialog').close(); openCaptureDialog(group?.addSource || 'sheet'); });
   $('#sourceDetailDialog').addEventListener('change', (event) => {
     const status = event.target.closest('input[data-status-source]');
-    if (status) setSourceStatus(status.dataset.statusSource, status.value);
+    if (status) handleSourceStatusChoice(status.dataset.statusSource, status.value);
     const task = event.target.closest('input[data-action="toggle"]');
     if (task) actOnTask('toggle', task.dataset.id);
   });
   $('#sourceDetailDialog').addEventListener('click', (event) => {
+    const status = event.target.closest('input[data-status-source]');
+    if (status && status.dataset.wasChecked === 'true') {
+      handleSourceStatusChoice(status.dataset.statusSource, status.value);
+      return;
+    }
     const taskButton = event.target.closest('button[data-action]');
     if (taskButton) { $('#sourceDetailDialog').close(); actOnTask(taskButton.dataset.action, taskButton.dataset.id); }
   });
-  $('#summaryNext').addEventListener('click', () => { if (sourcesResolved()) setTab('priority'); });
+  $('#summaryNext').addEventListener('click', () => {
+    if (sourcesResolved()) setTab('priority');
+    else toast('Ồ! Mình kiểm tra đủ 7 nơi giao bài trước đã nhé!', { mood: 'surprised' });
+  });
   $('#closeCapture').addEventListener('click', closeCaptureDialog);
   $('#captureCancel').addEventListener('click', closeCaptureDialog);
   $('#captureDialog').addEventListener('cancel', () => { captureRecognition?.stop(); captureRecognition = null; captureDraft = null; });
@@ -1114,17 +2703,101 @@ function init() {
   $('#closeEvidence').addEventListener('click', () => $('#evidenceDialog').close());
   $('#materialList').addEventListener('change', (event) => updateMaterialCheck(event.target.dataset.material, event.target.checked));
   $('#prepBasicList').addEventListener('change', (event) => updatePrepBasic(event.target.dataset.prepBasic, event.target.checked));
+  $('#prepSummary').addEventListener('click', (event) => {
+    const focusButton = event.target.closest('button[data-action="focus"]');
+    if (focusButton) { actOnTask('focus', focusButton.dataset.id); return; }
+    if (event.target.closest('#prepStartTimer')) { setTab('timer'); timerMain(); }
+  });
+  $('#goPrepFromTimer').addEventListener('click', () => setTab('prep'));
+  $('#prepSubjectFilters').addEventListener('click', (event) => { const button = event.target.closest('button[data-prep-subject]'); if (button) { currentPrepSubject = button.dataset.prepSubject; renderPrep(); } });
   $('#prepSubjects').addEventListener('change', (event) => { const checkbox = event.target.closest('input[data-material]'); if (checkbox) updateMaterialCheck(checkbox.dataset.material, checkbox.checked); });
   $('#prepSubjects').addEventListener('click', (event) => { const button = event.target.closest('button[data-action="focus"]'); if (button) actOnTask('focus', button.dataset.id); });
   ['#todayTasks', '#allTasks', '#priorityList'].forEach((id) => {
     $(id).addEventListener('click', (event) => { const button = event.target.closest('button[data-action]'); if (button) actOnTask(button.dataset.action, button.dataset.id); });
     $(id).addEventListener('change', (event) => { const checkbox = event.target.closest('input[data-action="toggle"]'); if (checkbox) actOnTask('toggle', checkbox.dataset.id); });
   });
-  $('#parentRewardRequests').addEventListener('click', (event) => { const button = event.target.closest('[data-mom-reward]'); if (button) confirmMomReward(button.dataset.momReward); });
+  $('#parentRewardRequests').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-mom-reward]');
+    if (button) { confirmMomReward(button.dataset.momReward); return; }
+    if (event.target.closest('[data-confirm-wheel-prize]')) confirmWheelPrize();
+  });
   $('#timerMain').addEventListener('click', timerMain);
   $('#timerPause').addEventListener('click', timerPause);
   $('#timerStop').addEventListener('click', timerStop);
-  $('#timerComplete').addEventListener('click', completeTimerTask);
+  $('#timerComplete').addEventListener('click', (event) => completeTimerTask(event.currentTarget));
+  $('#tomatoCompanionBtn')?.addEventListener('click', () => {
+    companionOverride = null;
+    clearTimeout(companionTimer);
+    renderCompanion();
+    unlockAudio();
+    bell();
+  });
+  $('#timerOpenBreakStep').addEventListener('click', () => setTab('break'));
+  $('#timerConfirmReturnBtn').addEventListener('click', confirmBackToDesk);
+  $('#confirmReturnBtn').addEventListener('click', confirmBackToDesk);
+  $('#breakToTimerBtn').addEventListener('click', () => setTab('timer'));
+  $('#startBreakNowBtn').addEventListener('click', startBreakNow);
+  $('#copyParentAlertBtn').addEventListener('click', async () => {
+    const msg = buildParentAlertMessage();
+    try { await navigator.clipboard?.writeText(msg); toast('Đã chép tin nhắn gửi bố mẹ! Bố mẹ dán vào Zalo nhé.'); }
+    catch { toast(msg); }
+  });
+  $('#sendParentWebhookNowBtn').addEventListener('click', async () => {
+    const status = await sendParentExternalAlert(buildParentAlertMessage());
+    toast(`Đã gửi lại thông báo: ${status}`);
+  });
+  $('#sendParentGmailNowBtn').addEventListener('click', async () => {
+    if (!gmailToken || !parentEmail) { setTab('parent'); toast('Bố mẹ hãy kết nối Gmail trước nhé.'); return; }
+    const body = `${buildParentAlertMessage()}\r\n\r\nCà Chua Porodomo gửi báo cáo tự động để bố mẹ nhắc con quay lại bàn học.\r\n`;
+    const mime = `To: ${parentEmail}\r\nSubject: Porodomo - Nhac con quay lai ban hoc\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n${body}`;
+    const bytes = new TextEncoder().encode(mime);
+    const raw = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    try {
+      const response = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { Authorization: `Bearer ${gmailToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw }) });
+      toast(response.ok ? 'Đã gửi Gmail báo bố mẹ!' : 'Chưa gửi được Gmail. Bố mẹ thử lại nhé.');
+    } catch { toast('Chưa gửi được Gmail.'); }
+  });
+  $$('.break-choice-btn').forEach((button) => button.addEventListener('click', () => {
+    currentBreakActivity = button.dataset.breakActivity;
+    breakActivityPlaying = true;
+    breakActivityTick = 0;
+    renderBreakActivityStage();
+  }));
+  $('#breakActivityStage').addEventListener('click', (event) => {
+    if (event.target.closest('[data-activity-toggle]')) { breakActivityPlaying = !breakActivityPlaying; renderBreakActivityStage(); return; }
+    const eyeNav = event.target.closest('[data-eye-nav]');
+    if (eyeNav) { eyeStepIndex = (eyeStepIndex + Number(eyeNav.dataset.eyeNav) + EYE_EXERCISES.length) % EYE_EXERCISES.length; breakActivityTick = 0; renderBreakActivityStage(); return; }
+    const eyeStep = event.target.closest('[data-eye-step]');
+    if (eyeStep) { eyeStepIndex = Number(eyeStep.dataset.eyeStep); breakActivityTick = 0; renderBreakActivityStage(); return; }
+    const exNav = event.target.closest('[data-exercise-nav]');
+    if (exNav) { exerciseStepIndex = (exerciseStepIndex + Number(exNav.dataset.exerciseNav) + LIGHT_EXERCISES.length) % LIGHT_EXERCISES.length; breakActivityTick = 0; renderBreakActivityStage(); return; }
+    const exStep = event.target.closest('[data-exercise-step]');
+    if (exStep) { exerciseStepIndex = Number(exStep.dataset.exerciseStep); breakActivityTick = 0; renderBreakActivityStage(); return; }
+    if (event.target.closest('#nextSecretChallenge')) { challengeIndex = (challengeIndex + 1) % SECRET_CHALLENGES.length; renderBreakActivityStage(); return; }
+    if (event.target.closest('#breakOpenLibraryBtn')) { setTab('library'); }
+  });
+  $('#enableBrowserNotify').addEventListener('click', async () => {
+    if (!('Notification' in window)) { toast('Trình duyệt này chưa hỗ trợ thông báo đẩy.'); return; }
+    try { await Notification.requestPermission(); renderParentNotifySection(); toast('Đã cập nhật quyền thông báo trình duyệt!'); }
+    catch { toast('Chưa bật được quyền thông báo.'); }
+  });
+  $('#saveParentNotify').addEventListener('click', () => {
+    const webhookUrl = $('#parentWebhookUrl').value.trim();
+    if (webhookUrl && !validUrl(webhookUrl)) { toast('Webhook URL cần bắt đầu bằng http:// hoặc https://.'); return; }
+    state.parentNotify = {
+      telegramToken: $('#parentTelegramToken').value.trim(),
+      telegramChatId: $('#parentTelegramChatId').value.trim(),
+      webhookUrl
+    };
+    persist(); renderParentNotifySection(); renderBreakScreen();
+    toast('Đã lưu cài đặt báo bố mẹ!');
+  });
+  $('#testParentNotify').addEventListener('click', async () => {
+    unlockAudio();
+    parentAlertChime();
+    const status = await sendParentExternalAlert('🍅 Thử nghiệm từ Porodomo: Kênh báo tin cho bố mẹ hoạt động tốt!');
+    toast(`Đã thử thông báo: ${status}`);
+  });
   $('#musicToggle').addEventListener('click', toggleMusic);
   $('#musicVolume').addEventListener('input', (event) => { state.musicVolume = Number(event.target.value); $('#musicVolumeValue').textContent = `${state.musicVolume}%`; if (state.musicEnabled) unlockAudio(); syncFocusMusic(); });
   $('#musicVolume').addEventListener('change', () => persist());
@@ -1140,12 +2813,76 @@ function init() {
   $('#bookNext').addEventListener('click', () => turnBookPage(1));
   $('#bookDone').addEventListener('click', finishBook);
   $('#saveEffort').addEventListener('click', () => { state.daily.effort = $('#effortInput').value.trim().slice(0, 300); persist(); toast('Đã lưu lời của con.'); });
-  $('#saveReward').addEventListener('click', () => { state.rewardRules = $('#rewardRules').value.trim().slice(0, 500); persist(); toast('Đã lưu thỏa thuận.'); });
+  $('#saveReward').addEventListener('click', () => { state.rewardRules = $('#rewardRules').value.trim().slice(0, 500); state.familyAgreement.rules = state.rewardRules || defaultFamilyAgreement().rules; persist(); renderAgreementScreen(); toast('Đã lưu thỏa thuận.'); });
+  $('#priorityRace').addEventListener('click', (event) => { if (event.target.closest('#openJournalFromRace')) setTab('journal'); });
+  $('#journalMoodList').addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-journal-mood]');
+    if (!btn) return;
+    state.daily.journal ||= { mood: '', entry: '', updatedAt: null };
+    state.daily.journal.mood = state.daily.journal.mood === btn.dataset.journalMood ? '' : btn.dataset.journalMood;
+    persist();
+    renderJournal();
+  });
+  $('#journalQuickReplies')?.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-quick-journal]');
+    if (!btn) return;
+    const input = $('#journalInput');
+    const addition = btn.dataset.quickJournal || '';
+    const current = input.value.trim();
+    input.value = current ? (current.includes(addition) ? current : `${current} ${addition}`).slice(0, 1000) : addition;
+    $('#journalCharCount').textContent = `${input.value.length}/1000 chữ`;
+    input.focus();
+  });
+  $('#journalWriteBox').addEventListener('click', (event) => {
+    if (!event.target.closest('button')) $('#journalInput').focus();
+  });
+  $('#journalInput').addEventListener('input', (event) => {
+    $('#journalCharCount').textContent = `${event.target.value.length}/1000 chữ`;
+  });
+  $('#saveJournalBtn').addEventListener('click', saveJournal);
+  $('#goRewardFromJournal').addEventListener('click', () => setTab('reward'));
+  $('#openAgreementFromReward').addEventListener('click', () => setTab('agreement'));
+  $('#openAgreementFromParent').addEventListener('click', () => setTab('agreement'));
+  $('#backToRewardFromAgreement').addEventListener('click', () => setTab('reward'));
+  $('#chooseTomatoPointsBtn').addEventListener('click', chooseTomatoPoints);
+  $('#spinParentWheelBtn').addEventListener('click', spinParentWheel);
+  $('#addAgreementPrizeBtn').addEventListener('click', addAgreementPrize);
+  $('#newAgreementPrizeInput').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') { event.preventDefault(); addAgreementPrize(); }
+  });
+  $('#agreementPrizeList').addEventListener('click', (event) => {
+    const removeBtn = event.target.closest('[data-remove-prize]');
+    if (removeBtn) removeAgreementPrize(Number(removeBtn.dataset.removePrize));
+  });
+  $('#saveFamilyAgreementBtn').addEventListener('click', saveFamilyAgreement);
+  $('#heroTomatoStage')?.addEventListener('click', () => {
+    heroTomatoIndex = (heroTomatoIndex + 1) % HERO_TOMATO_LINES.length;
+    renderHeroTomato();
+    unlockAudio();
+    bell();
+  });
   $('#loadDemo').addEventListener('click', loadDemo);
   $('#loadDemoMobile').addEventListener('click', () => { $('#moreMenu').classList.add('hidden'); $('#moreButton').setAttribute('aria-expanded', 'false'); loadDemo(); });
   advanceTimer(false); render();
   if (state.timer.phase === 'idle') showGreeting();
-  setInterval(() => { const dayChanged = ensureToday(); const before = state.timer.phase; advanceTimer(true); if (dayChanged || state.timer.phase !== before) render(); else renderTimer(); }, 1000);
+  setInterval(() => {
+    const dayChanged = ensureToday();
+    const beforePhase = state.timer.phase;
+    const beforeRecall = state.timer.recallCount || 0;
+    const beforeNotified = state.timer.parentNotifiedAt;
+    advanceTimer(true);
+    if (currentTab === 'break' && breakActivityPlaying && ['eye', 'exercise'].includes(currentBreakActivity)) {
+      breakActivityTick++;
+      if (breakActivityTick >= 12) {
+        breakActivityTick = 0;
+        if (currentBreakActivity === 'eye') eyeStepIndex = (eyeStepIndex + 1) % EYE_EXERCISES.length;
+        else exerciseStepIndex = (exerciseStepIndex + 1) % LIGHT_EXERCISES.length;
+        renderBreakActivityStage();
+      }
+    }
+    if (dayChanged || state.timer.phase !== beforePhase || (state.timer.recallCount || 0) !== beforeRecall || state.timer.parentNotifiedAt !== beforeNotified) render();
+    else { renderTimer(); renderBreakScreen(); }
+  }, 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { advanceTimer(true); render(); } });
 }
 document.addEventListener('DOMContentLoaded', init);
