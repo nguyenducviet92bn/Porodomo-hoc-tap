@@ -1,0 +1,10 @@
+{
+  "name": "Porodomo — Góc học tập của con",
+  "description": "Ứng dụng giúp học sinh lớp 4 tự kiểm tra nguồn bài tập, dùng AI tách bài từ ảnh hoặc bảng bài tập, lập thứ tự làm bài và học theo đồng hồ Pomodoro cùng Cà Chua.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

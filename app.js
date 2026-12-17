@@ -255,7 +255,7 @@ let captureDraft = null;
 let captureRecognition = null;
 let captureImageToken = 0;
 let captureImagePending = false;
-let ocrLibraryPromise = null;
+let captureAbortController = null;
 let reviewDraft = null;
 let rewardTaskId = null;
 let wheelRotation = 0;
@@ -615,11 +615,11 @@ function renderHeroTomato() {
   mountTomato(avatar, mood, { prop: mood === 'relaxed' ? 'cup' : mood === 'laugh' ? 'trophy' : '' });
   renderHeroStepDots();
 }
-function setCaptureReading(reading) {
+function setCaptureReading(reading, label = '✨ Cà Chua AI đang đọc & tách bài...', showSkip = reading) {
   captureImagePending = reading;
   $('#captureContinue').disabled = reading;
-  $('#captureContinue').textContent = reading ? '🍅 Đang đọc ảnh...' : 'Tiếp: Xem danh sách bài →';
-  $('#captureSkipRead').classList.toggle('hidden', !reading);
+  $('#captureContinue').textContent = reading ? label : '✨ Cà Chua AI tách bài →';
+  $('#captureSkipRead').classList.toggle('hidden', !showSkip);
 }
 
 function speakGreeting(manual = false) {
@@ -976,6 +976,8 @@ function openSourceDetail(id) {
 function openCaptureDialog(source) {
   const group = SOURCE_GROUPS.find((item) => item.addSource === source);
   if (!group) return;
+  captureAbortController?.abort();
+  captureAbortController = null;
   captureDraft = { source, text: '', image: null };
   captureImageToken++;
   setCaptureReading(false);
@@ -984,13 +986,15 @@ function openCaptureDialog(source) {
   $('#captureImageInput').value = '';
   $('#captureImage').removeAttribute('src');
   $('#captureImagePreview').classList.add('hidden');
-  $('#captureSpeechStatus').textContent = window.SpeechRecognition || window.webkitSpeechRecognition ? 'Bấm micro rồi nói rõ từng bài. Con có thể sửa lại chữ trước khi lưu.' : 'Thiết bị này chưa hỗ trợ micro trong app. Con có thể dùng nút micro trên bàn phím hoặc tự gõ.';
+  $('#captureSpeechStatus').textContent = window.SpeechRecognition || window.webkitSpeechRecognition ? 'Dán bảng bài tập, thêm ảnh hoặc bấm micro nói — Cà Chua AI sẽ tự tách bài.' : 'Dán bảng bài tập, thêm ảnh hoặc tự gõ — Cà Chua AI sẽ tự tách bài.';
   $('#captureImageStatus').textContent = '';
   $('#captureDialog').showModal();
   $('#captureText').focus();
 }
 function closeCaptureDialog() {
   captureImageToken++;
+  captureAbortController?.abort();
+  captureAbortController = null;
   setCaptureReading(false);
   captureRecognition?.stop();
   captureRecognition = null;
@@ -1023,39 +1027,10 @@ function compressImageFile(file) {
     reader.readAsDataURL(file);
   });
 }
-function loadOcrLibrary() {
-  if (window.Tesseract?.createWorker) return Promise.resolve(window.Tesseract);
-  if (!ocrLibraryPromise) ocrLibraryPromise = new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-    script.onload = () => window.Tesseract?.createWorker ? resolve(window.Tesseract) : reject(new Error('Không tải được công cụ đọc ảnh.'));
-    script.onerror = () => reject(new Error('Không tải được công cụ đọc ảnh.'));
-    document.head.appendChild(script);
-  }).catch((error) => { ocrLibraryPromise = null; throw error; });
-  return ocrLibraryPromise;
-}
-async function readCaptureImage(image, token) {
-  let worker;
-  try {
-    const tesseract = await loadOcrLibrary();
-    if (token !== captureImageToken) return;
-    worker = await tesseract.createWorker('vie+eng');
-    if (token !== captureImageToken) return;
-    const result = await worker.recognize(image);
-    if (token !== captureImageToken || !captureDraft) return;
-    const recognized = String(result.data?.text || '').trim();
-    if (!recognized) { $('#captureImageStatus').textContent = 'Đã giữ ảnh, nhưng chưa đọc được chữ. Con tự ghi tên bài ở bước tiếp theo nhé.'; return; }
-    const current = $('#captureText').value.trim();
-    $('#captureText').value = [current, recognized].filter(Boolean).join('\n');
-    $('#captureImageStatus').textContent = 'Cà chua đã đọc chữ trong ảnh! Con xem lại và sửa nếu chữ chưa đúng nhé.';
-  } catch {
-    if (token === captureImageToken && captureDraft) $('#captureImageStatus').textContent = 'Đã giữ ảnh. Chưa đọc được chữ (cần có mạng); con vẫn có thể tự ghi tên bài.';
-  } finally { if (worker) await worker.terminate().catch(() => {}); }
-}
 async function setCaptureImage(file) {
   if (!captureDraft) return;
   const token = ++captureImageToken;
-  setCaptureReading(true);
+  setCaptureReading(true, '📷 Đang chuẩn bị ảnh...', false);
   $('#captureImageStatus').textContent = 'Đang chuẩn bị ảnh...';
   try {
     const image = await compressImageFile(file);
@@ -1063,8 +1038,7 @@ async function setCaptureImage(file) {
     captureDraft.image = image;
     $('#captureImage').src = image;
     $('#captureImagePreview').classList.remove('hidden');
-    $('#captureImageStatus').textContent = 'Đã thêm ảnh. Cà chua đang đọc chữ trong ảnh, con đợi một chút nhé...';
-    await readCaptureImage(image, token);
+    $('#captureImageStatus').textContent = '✓ Đã thêm ảnh. Bấm “✨ Cà Chua AI tách bài →” để AI đọc hết bài trong ảnh nhé!';
   } catch (error) { if (token === captureImageToken) $('#captureImageStatus').textContent = error.message || 'Chưa thêm được ảnh.'; }
   finally { if (token === captureImageToken) setCaptureReading(false); }
 }
@@ -1093,19 +1067,63 @@ function startCaptureSpeech() {
     $('#captureSpeechStatus').textContent = 'Micro đang nghe. Con nói một bài, rồi bấm dừng.';
   } catch { captureRecognition = null; $('#captureSpeechStatus').textContent = 'Chưa bật được micro. Con thử cho phép dùng micro trên máy nhé.'; }
 }
-function continueCapturedTask() {
+async function continueCapturedTask(skipAi = false) {
   if (!captureDraft) return;
-  if (captureImagePending) { $('#captureSpeechStatus').textContent = 'Cà chua đang đọc ảnh. Con đợi một chút nhé.'; return; }
-  const text = $('#captureText').value.trim();
-  if (!text && !captureDraft.image) { $('#captureSpeechStatus').textContent = 'Con hãy nhập chữ, nói hoặc thêm ảnh trước nhé.'; return; }
-  const draft = { ...captureDraft, text: text.slice(0, 3000) };
+  if (captureImagePending && !skipAi) { $('#captureSpeechStatus').textContent = 'Cà Chua AI đang đọc bài. Con đợi một chút nhé.'; return; }
+  const text = $('#captureText').value.trim().slice(0, 8000);
+  if (!text && !captureDraft.image) { $('#captureSpeechStatus').textContent = 'Con hãy dán bảng bài tập, nói hoặc thêm ảnh trước nhé.'; return; }
   captureRecognition?.stop(); captureRecognition = null;
-  $('#captureDialog').close();
-  openReviewDialog(draft);
+
+  if (skipAi) {
+    captureAbortController?.abort();
+    captureAbortController = null;
+    setCaptureReading(false);
+    const draft = { ...captureDraft, text, aiTasks: null, aiError: null };
+    $('#captureDialog').close();
+    openReviewDialog(draft);
+    return;
+  }
+
+  const token = ++captureImageToken;
+  captureAbortController?.abort();
+  const controller = new AbortController();
+  captureAbortController = controller;
+  setCaptureReading(true, '✨ Cà Chua AI đang đọc & tách bài...', true);
+  $('#captureSpeechStatus').textContent = '✨ Cà Chua AI đang phân tích bảng/ảnh bài tập cho con...';
+
+  try {
+    const response = await fetch('/api/extract-tasks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text,
+        imageDataUrl: captureDraft.image || null,
+        sourceTitle: sourceName(captureDraft.source),
+        today: todayISO()
+      }),
+      signal: controller.signal
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (token !== captureImageToken || !captureDraft) return;
+    if (!response.ok) {
+      throw new Error(payload?.error || 'Chưa tách được bài bằng AI.');
+    }
+    const aiTasks = Array.isArray(payload?.tasks) ? payload.tasks : [];
+    const draft = { ...captureDraft, text, aiTasks, aiModel: payload?.model || 'gemini-4-hydrogen' };
+    captureAbortController = null;
+    setCaptureReading(false);
+    $('#captureDialog').close();
+    openReviewDialog(draft);
+  } catch (error) {
+    if (error?.name === 'AbortError' || token !== captureImageToken) return;
+    captureAbortController = null;
+    setCaptureReading(false, undefined, true);
+    $('#captureSpeechStatus').textContent = `⚠️ ${error.message || 'Chưa gọi được AI.'} Con có thể thử lại hoặc bấm “Tự tách dòng thủ công →”.`;
+  }
 }
 function extractTaskCandidates(text) {
   const lines = String(text || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
-    .filter((line) => !/^(bài tập về nhà|hoạt động về nhà|nội dung bài tập|homework)\s*[:：]?$/i.test(line));
+    .filter((line) => !/^(bài tập về nhà|hoạt động về nhà|hoạt động học tập ở nhà|nội dung bài tập|homework)\s*[:：]?$/i.test(line));
   if (!lines.length) return [];
   const numbered = lines.some((line) => /^(?:[-•*]\s*)?(?:\d+[.)]|[a-z][.)])\s+/i.test(line));
   const result = [];
@@ -1116,12 +1134,20 @@ function extractTaskCandidates(text) {
   }
   return result.map((line) => line.trim()).filter(Boolean);
 }
-function addReviewRow(title = '', due = todayISO(), subject = '') {
+function addReviewRow(item = '', dueArg = todayISO(), subjectArg = '') {
+  const data = typeof item === 'string'
+    ? { title: item, due: dueArg, subject: subjectArg, required: true, type: 'homework', materials: '', note: '' }
+    : (item || {});
+  const title = String(data.title || '');
   const row = document.createElement('div');
   row.className = 'review-row';
-  const suggestedSubject = subject || studySubject({ title, source: reviewDraft?.source || '' });
-  const dueValue = due || todayISO();
-  row.innerHTML = `<div class="review-row-head"><strong>Bài ${$('#reviewList').children.length + 1}</strong><button class="button button-text button-small" type="button" data-review-remove>Bỏ dòng này</button></div><label class="field-label">Tên bài<input data-review-title type="text" maxlength="120" value="${esc(title.slice(0, 120))}" placeholder="Ví dụ: Làm bài Toán trang 15"></label><label class="field-label">Môn học<input data-review-subject type="text" maxlength="50" value="${esc(suggestedSubject)}" placeholder="Ví dụ: Toán"></label><label class="field-label">Cần xong ngày (nếu biết)<input class="review-due" data-review-due type="date" value="${esc(dueValue)}"></label>`;
+  const suggestedSubject = String(data.subject || '') || studySubject({ title, source: reviewDraft?.source || '' });
+  const dueValue = data.due !== undefined ? String(data.due || '') : todayISO();
+  const isRequired = data.required !== false;
+  const taskType = TYPE_LABELS[data.type] ? data.type : 'homework';
+  const materialsValue = String(data.materials || '');
+  const noteValue = String(data.note || '');
+  row.innerHTML = `<div class="review-row-head"><strong>Bài ${$('#reviewList').children.length + 1}</strong><button class="button button-text button-small" type="button" data-review-remove>Bỏ dòng này</button></div><label class="field-label">Tên bài<input data-review-title type="text" maxlength="120" value="${esc(title.slice(0, 120))}" placeholder="Ví dụ: Làm bài Toán trang 15"></label><div class="review-row-grid"><label class="field-label">Môn học<input data-review-subject type="text" maxlength="50" value="${esc(suggestedSubject)}" placeholder="Ví dụ: Toán"></label><label class="field-label">Mức độ<select data-review-required><option value="yes" ${isRequired ? 'selected' : ''}>🔥 Bắt buộc</option><option value="no" ${!isRequired ? 'selected' : ''}>⭐ Khuyến khích</option></select></label><label class="field-label">Loại việc<select data-review-type><option value="homework" ${taskType === 'homework' ? 'selected' : ''}>Bài cần nộp</option><option value="review" ${taskType === 'review' ? 'selected' : ''}>Ôn tập / học thuộc</option><option value="prepare" ${taskType === 'prepare' ? 'selected' : ''}>Chuẩn bị đồ</option><option value="activity" ${taskType === 'activity' ? 'selected' : ''}>Hoạt động</option></select></label><label class="field-label">Cần xong ngày (nếu biết)<input class="review-due" data-review-due type="date" value="${esc(dueValue)}"></label></div><label class="field-label">Đồ dùng / phiếu cần lấy (nếu có)<input data-review-materials type="text" maxlength="240" value="${esc(materialsValue.slice(0, 240))}" placeholder="Ví dụ: Phiếu Toán, Vở Tự học"></label><input data-review-note type="hidden" value="${esc(noteValue.slice(0, 300))}">`;
   $('#reviewList').appendChild(row);
   return row;
 }
@@ -1129,22 +1155,31 @@ function renumberReviewRows() { $$('#reviewList .review-row-head strong').forEac
 function openReviewDialog(draft) {
   reviewDraft = draft;
   $('#reviewTitle').textContent = `Bài tập từ ${sourceName(draft.source)}`;
-  const candidates = extractTaskCandidates(draft.text);
-  $('#reviewHint').textContent = candidates.length ? 'Cà chua tìm thấy các dòng dưới đây. Con sửa chữ sai, xem lại môn học và bỏ dòng không phải bài nhé.' : 'Cà chua chưa đọc được tên bài trong ảnh. Con xem ảnh và thêm bài ở ô dưới nhé.';
+  const aiList = Array.isArray(draft.aiTasks) ? draft.aiTasks : null;
+  const fallbackCandidates = aiList ? [] : extractTaskCandidates(draft.text);
+  const items = aiList ? aiList : fallbackCandidates.map((title) => ({ title, due: todayISO() }));
+  $('#reviewHint').textContent = aiList
+    ? (aiList.length
+      ? `✨ Cà Chua AI đã tách được ${aiList.length} bài (tự nhận diện môn và mức độ). Con kiểm tra lại trước khi lưu nhé!`
+      : '✨ Cà Chua AI chưa thấy bài tập nào trong nội dung này. Con có thể tự bấm “＋ Thêm bài” bên dưới.')
+    : (fallbackCandidates.length
+      ? 'Cà chua tách theo dòng dưới đây. Con sửa chữ, chọn môn và bỏ dòng không phải bài nhé.'
+      : 'Con xem ảnh hoặc thêm từng bài ở ô dưới nhé.');
   $('#reviewError').textContent = '';
   $('#reviewList').replaceChildren();
-  (candidates.length ? candidates : ['']).forEach((title) => addReviewRow(title));
+  (items.length ? items : [{ title: '', due: todayISO() }]).forEach((item) => addReviewRow(item));
   const image = $('#reviewImage');
   if (draft.image) { image.src = draft.image; image.classList.remove('hidden'); }
   else { image.removeAttribute('src'); image.classList.add('hidden'); }
   $('#reviewDialog').showModal();
-  $('#reviewList input').focus();
+  $('#reviewList input')?.focus();
 }
 function backToCapture() {
   if (!reviewDraft) return;
   const draft = reviewDraft;
   $('#reviewDialog').close();
-  captureDraft = draft;
+  captureDraft = { source: draft.source, text: draft.text || '', image: draft.image || null };
+  setCaptureReading(false);
   $('#captureText').value = draft.text || '';
   $('#captureImageInput').value = '';
   if (draft.image) { $('#captureImage').src = draft.image; $('#captureImagePreview').classList.remove('hidden'); }
@@ -1154,14 +1189,22 @@ function backToCapture() {
 }
 function saveReviewedTasks() {
   if (!reviewDraft) return;
-  const rows = $$('#reviewList .review-row').map((row) => ({ title: row.querySelector('[data-review-title]').value.trim(), subject: row.querySelector('[data-review-subject]').value.trim(), due: row.querySelector('[data-review-due]').value }));
+  const rows = $$('#reviewList .review-row').map((row) => ({
+    title: row.querySelector('[data-review-title]').value.trim(),
+    subject: row.querySelector('[data-review-subject]').value.trim(),
+    required: row.querySelector('[data-review-required]')?.value !== 'no',
+    type: row.querySelector('[data-review-type]')?.value || 'homework',
+    due: row.querySelector('[data-review-due]').value,
+    materials: row.querySelector('[data-review-materials]')?.value.trim() || '',
+    note: row.querySelector('[data-review-note]')?.value.trim() || ''
+  }));
   const selected = rows.filter((row) => row.title);
-  if (!selected.length) { $('#reviewError').textContent = 'Con giữ lại ít nhất một bài hoặc bấm “Thêm bài còn thiếu” nhé.'; return; }
+  if (!selected.length) { $('#reviewError').textContent = 'Con giữ lại ít nhất một bài hoặc bấm “＋ Thêm bài” nhé.'; return; }
   if (selected.some((row) => row.due && !validDate(row.due))) { $('#reviewError').textContent = 'Có ngày cần xong chưa đúng. Con xem lại nhé.'; return; }
   const source = reviewDraft.source;
   const firstId = uid();
   const createdAt = new Date().toISOString();
-  const tasks = selected.map(({ title, subject, due }, index) => ({ id: index ? uid() : firstId, title: title.slice(0, 120), source, type: 'homework', required: true, subject: subject.slice(0, 50), due, dueTime: '', plan: '', materials: '', url: '', note: '', evidenceText: reviewDraft.text || '', evidenceImage: index ? null : reviewDraft.image || null, imageTaskId: index && reviewDraft.image ? firstId : null, done: false, completedAt: null, completedOn: null, createdAt }));
+  const tasks = selected.map(({ title, subject, required, type, due, materials, note }, index) => ({ id: index ? uid() : firstId, title: title.slice(0, 120), source, type: TYPE_LABELS[type] ? type : 'homework', required, subject: subject.slice(0, 50), due, dueTime: '', plan: '', materials: materials.slice(0, 240), url: '', note: note.slice(0, 300), evidenceText: reviewDraft.text || '', evidenceImage: index ? null : reviewDraft.image || null, imageTaskId: index && reviewDraft.image ? firstId : null, done: false, completedAt: null, completedOn: null, createdAt }));
   const wasResolved = sourcesResolved();
   const previousStatus = state.daily.sourceStatus[source];
   const previousSources = [...state.daily.sources];
@@ -2681,15 +2724,15 @@ function init() {
   });
   $('#closeCapture').addEventListener('click', closeCaptureDialog);
   $('#captureCancel').addEventListener('click', closeCaptureDialog);
-  $('#captureDialog').addEventListener('cancel', () => { captureRecognition?.stop(); captureRecognition = null; captureDraft = null; });
+  $('#captureDialog').addEventListener('cancel', () => { captureAbortController?.abort(); captureAbortController = null; setCaptureReading(false); captureRecognition?.stop(); captureRecognition = null; captureDraft = null; });
   $('#capturePasteText').addEventListener('click', pasteCaptureText);
   $('#captureMicrophone').addEventListener('click', startCaptureSpeech);
   $('#captureImageInput').addEventListener('change', (event) => { if (event.target.files?.[0]) setCaptureImage(event.target.files[0]); });
-  $('#captureSkipRead').addEventListener('click', () => { captureImageToken++; setCaptureReading(false); $('#captureImageStatus').textContent = 'Ảnh đã được giữ. Con xem ảnh rồi thêm từng bài ở bước sau nhé.'; continueCapturedTask(); });
+  $('#captureSkipRead').addEventListener('click', () => { continueCapturedTask(true); });
   $('#capturePasteArea').addEventListener('click', () => $('#capturePasteArea').focus());
   $('#captureDialog').addEventListener('paste', (event) => { const item = [...(event.clipboardData?.items || [])].find((entry) => entry.type.startsWith('image/')); if (item?.getAsFile()) { event.preventDefault(); setCaptureImage(item.getAsFile()); } });
-  $('#captureRemoveImage').addEventListener('click', () => { captureImageToken++; setCaptureReading(false); if (captureDraft) captureDraft.image = null; $('#captureImage').removeAttribute('src'); $('#captureImagePreview').classList.add('hidden'); $('#captureImageInput').value = ''; $('#captureImageStatus').textContent = 'Đã bỏ ảnh.'; });
-  $('#captureContinue').addEventListener('click', continueCapturedTask);
+  $('#captureRemoveImage').addEventListener('click', () => { captureImageToken++; captureAbortController?.abort(); captureAbortController = null; setCaptureReading(false); if (captureDraft) captureDraft.image = null; $('#captureImage').removeAttribute('src'); $('#captureImagePreview').classList.add('hidden'); $('#captureImageInput').value = ''; $('#captureImageStatus').textContent = 'Đã bỏ ảnh.'; });
+  $('#captureContinue').addEventListener('click', () => continueCapturedTask(false));
   $('#closeReview').addEventListener('click', () => { $('#reviewDialog').close(); reviewDraft = null; captureDraft = null; });
   $('#reviewDialog').addEventListener('cancel', () => { reviewDraft = null; captureDraft = null; });
   $('#reviewBack').addEventListener('click', backToCapture);

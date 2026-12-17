@@ -2389,8 +2389,9 @@ a {
 .review-list { display:grid; gap:10px; margin:15px 0 }
 .review-row { display:grid; gap:8px; padding:12px; border:1px solid var(--line); border-radius:12px; background:#f7faf4 }
 .review-row-head { display:flex; align-items:center; justify-content:space-between; gap:10px }
-.review-row input { width:100%; min-height:42px; padding:8px 10px; border:1px solid #cbd6c9; border-radius:10px }
-.review-row .review-due { max-width:210px }
+.review-row input,.review-row select { width:100%; min-height:42px; padding:8px 10px; border:1px solid #cbd6c9; border-radius:10px; background:#fff }
+.review-row-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px }
+.review-row .review-due { max-width:none }
 .evidence-text { white-space:pre-wrap; overflow-wrap:anywhere; margin:16px 0; line-height:1.6 }
 .evidence-image { display:block; max-width:100%; max-height:70dvh; margin:auto; object-fit:contain }
 .book-reader .dialog-heading { margin-bottom:22px }
