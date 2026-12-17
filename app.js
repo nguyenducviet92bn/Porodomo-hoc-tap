@@ -988,6 +988,7 @@ function openCaptureDialog(source) {
   $('#captureImagePreview').classList.add('hidden');
   $('#captureSpeechStatus').textContent = window.SpeechRecognition || window.webkitSpeechRecognition ? 'Dán bảng bài tập, thêm ảnh hoặc bấm micro nói — Cà Chua AI sẽ tự tách bài.' : 'Dán bảng bài tập, thêm ảnh hoặc tự gõ — Cà Chua AI sẽ tự tách bài.';
   $('#captureImageStatus').textContent = '';
+  $('#captureError').textContent = '';
   $('#captureDialog').showModal();
   $('#captureText').focus();
 }
@@ -1069,10 +1070,11 @@ function startCaptureSpeech() {
 }
 async function continueCapturedTask(skipAi = false) {
   if (!captureDraft) return;
-  if (captureImagePending && !skipAi) { $('#captureSpeechStatus').textContent = 'Cà Chua AI đang đọc bài. Con đợi một chút nhé.'; return; }
+  if (captureImagePending && !skipAi) { $('#captureError').textContent = 'Cà Chua AI đang đọc bài. Con đợi một chút nhé.'; return; }
   const text = $('#captureText').value.trim().slice(0, 8000);
-  if (!text && !captureDraft.image) { $('#captureSpeechStatus').textContent = 'Con hãy dán bảng bài tập, nói hoặc thêm ảnh trước nhé.'; return; }
+  if (!text && !captureDraft.image) { $('#captureError').textContent = 'Con hãy dán bảng bài tập, nói hoặc thêm ảnh trước nhé.'; return; }
   captureRecognition?.stop(); captureRecognition = null;
+  $('#captureError').textContent = '';
 
   if (skipAi) {
     captureAbortController?.abort();
@@ -1106,7 +1108,7 @@ async function continueCapturedTask(skipAi = false) {
     const payload = await response.json().catch(() => ({}));
     if (token !== captureImageToken || !captureDraft) return;
     if (!response.ok) {
-      throw new Error(payload?.error || 'Chưa tách được bài bằng AI.');
+      throw new Error(payload?.error || `Chưa tách được bài bằng AI (mã ${response.status}).`);
     }
     const aiTasks = Array.isArray(payload?.tasks) ? payload.tasks : [];
     const draft = { ...captureDraft, text, aiTasks, aiModel: payload?.model || 'gemini-4-hydrogen' };
@@ -1118,7 +1120,9 @@ async function continueCapturedTask(skipAi = false) {
     if (error?.name === 'AbortError' || token !== captureImageToken) return;
     captureAbortController = null;
     setCaptureReading(false, undefined, true);
-    $('#captureSpeechStatus').textContent = `⚠️ ${error.message || 'Chưa gọi được AI.'} Con có thể thử lại hoặc bấm “Tự tách dòng thủ công →”.`;
+    const errText = `⚠️ ${error.message || 'Chưa gọi được AI.'} Con có thể thử lại hoặc bấm “Tự tách dòng thủ công →”.`;
+    $('#captureSpeechStatus').textContent = errText;
+    $('#captureError').textContent = errText;
   }
 }
 function extractTaskCandidates(text) {
@@ -1219,11 +1223,16 @@ function saveReviewedTasks() {
     return;
   }
   $('#reviewDialog').close();
-  if ($('#sourceDetailDialog').open) $('#sourceDetailDialog').close();
   reviewDraft = null;
   captureDraft = null;
   render();
-  setTab('summary');
+  if (sourcesResolved()) {
+    if ($('#sourceDetailDialog').open) $('#sourceDetailDialog').close();
+    setTab('priority');
+  } else {
+    setTab('summary');
+    openSourceDetail(source);
+  }
   toast(`Đã lưu ${tasks.length} bài vào ${sourceName(source)}!`);
   checkSourcesMilestone(wasResolved);
 }
