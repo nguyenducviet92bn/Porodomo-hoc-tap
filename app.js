@@ -1105,10 +1105,13 @@ async function continueCapturedTask(skipAi = false) {
       }),
       signal: controller.signal
     });
-    const payload = await response.json().catch(() => ({}));
+    const rawText = await response.text().catch(() => '');
+    let payload = {};
+    try { payload = rawText ? JSON.parse(rawText) : {}; } catch { payload = {}; }
     if (token !== captureImageToken || !captureDraft) return;
     if (!response.ok) {
-      throw new Error(payload?.error || `Chưa tách được bài bằng AI (mã ${response.status}).`);
+      const plainHint = !payload?.error && rawText ? rawText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140) : '';
+      throw new Error(payload?.error || `Chưa tách được bài bằng AI (mã ${response.status}${plainHint ? `: ${plainHint}` : ''}).`);
     }
     const aiTasks = Array.isArray(payload?.tasks) ? payload.tasks : [];
     const draft = { ...captureDraft, text, aiTasks, aiModel: payload?.model || 'gemini-4-hydrogen' };
