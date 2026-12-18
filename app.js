@@ -203,7 +203,30 @@ function sourceName(key, profile = activeProfile(), targetState = state) {
   if (group) return groupDisplayTitle(group, profile, targetState);
   return SOURCES.find(([id]) => id === key)?.[1] || 'Nguồn khác';
 }
-const taskImage = (task) => task.evidenceImage || state.tasks.find((item) => item.id === task.imageTaskId)?.evidenceImage || null;
+const MAX_CAPTURE_IMAGES = 6;
+const isValidStoredImage = (value) => typeof value === 'string' && /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(value);
+const taskImages = (task) => {
+  if (!task) return [];
+  const owner = task.imageTaskId ? state.tasks.find((item) => item.id === task.imageTaskId) : null;
+  const target = owner || task;
+  if (Array.isArray(target.evidenceImages) && target.evidenceImages.length) {
+    return target.evidenceImages.filter(isValidStoredImage);
+  }
+  return isValidStoredImage(target.evidenceImage) ? [target.evidenceImage] : [];
+};
+const taskImage = (task) => taskImages(task)[0] || null;
+function renderImageGrid(containerEl, images = [], altPrefix = 'Ảnh bài tập') {
+  if (!containerEl) return;
+  const list = (Array.isArray(images) ? images : []).filter(isValidStoredImage);
+  containerEl.replaceChildren();
+  containerEl.classList.toggle('hidden', list.length === 0);
+  list.forEach((src, index) => {
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = list.length > 1 ? `${altPrefix} ${index + 1}` : altPrefix;
+    containerEl.appendChild(img);
+  });
+}
 const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const localDay = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const completedDay = (task) => task.completedOn || (task.completedAt ? localDay(new Date(task.completedAt)) : null);
@@ -1774,6 +1797,38 @@ function setCaptureMicState(recording) {
     label.textContent = recording ? '■ Đang nghe... bấm để dừng' : 'Chạm hình micro để nói';
   }
 }
+function renderCaptureImagesPreview() {
+  const images = Array.isArray(captureDraft?.images) ? captureDraft.images : [];
+  const gallery = $('#captureImageGallery');
+  const preview = $('#captureImagePreview');
+  const placeholder = $('#captureImagePlaceholder');
+  const addMoreBtn = $('#captureAddMoreImages');
+  if (gallery) {
+    gallery.replaceChildren();
+    images.forEach((src, index) => {
+      const thumb = document.createElement('div');
+      thumb.className = 'capture-image-thumb';
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = `Ảnh bài tập ${index + 1}`;
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'capture-thumb-remove';
+      removeBtn.dataset.removeCaptureImage = String(index);
+      removeBtn.setAttribute('aria-label', `Bỏ ảnh ${index + 1}`);
+      removeBtn.textContent = '✕';
+      thumb.append(img, removeBtn);
+      gallery.appendChild(thumb);
+    });
+  }
+  placeholder?.classList.toggle('hidden', images.length > 0);
+  preview?.classList.toggle('hidden', images.length === 0);
+  if (addMoreBtn) {
+    addMoreBtn.classList.toggle('hidden', images.length >= MAX_CAPTURE_IMAGES);
+    addMoreBtn.textContent = `＋ Thêm ảnh (${images.length}/${MAX_CAPTURE_IMAGES})`;
+  }
+  if (captureDraft) captureDraft.image = images[0] || null;
+}
 function openCaptureDialog(source = null, options = {}) {
   const resolvedSource = SOURCES.some(([id]) => id === source)
     ? source
@@ -1781,7 +1836,7 @@ function openCaptureDialog(source = null, options = {}) {
   const group = SOURCE_GROUPS.find((item) => item.addSource === resolvedSource || item.id === source || item.sources.includes(resolvedSource));
   captureAbortController?.abort();
   captureAbortController = null;
-  captureDraft = { source: resolvedSource, text: '', image: null, originTab: options.originTab || currentTab };
+  captureDraft = { source: resolvedSource, text: '', images: [], image: null, originTab: options.originTab || currentTab };
   captureImageToken++;
   setCaptureReading(false);
   setCaptureMicState(false);
@@ -1790,9 +1845,7 @@ function openCaptureDialog(source = null, options = {}) {
   if ($('#captureSource')) $('#captureSource').value = resolvedSource;
   $('#captureText').value = '';
   $('#captureImageInput').value = '';
-  $('#captureImage').removeAttribute('src');
-  $('#captureImagePreview').classList.add('hidden');
-  $('#captureImagePlaceholder')?.classList.remove('hidden');
+  renderCaptureImagesPreview();
   $('#captureSpeechStatus').textContent = window.SpeechRecognition || window.webkitSpeechRecognition ? '' : 'Trình duyệt chưa hỗ trợ micro — con có thể dùng micro của bàn phím.';
   $('#captureImageStatus').textContent = '';
   $('#captureError').textContent = '';
@@ -1817,7 +1870,7 @@ function isImageFile(file) {
 }
 function compressImageFile(file) {
   return new Promise((resolve, reject) => {
-    if (!isImageFile(file) || file.size > 15 * 1024 * 1024) { reject(new Error('Con hãy chọn một ảnh dưới 15 MB.')); return; }
+    if (!isImageFile(file) || file.size > 15 * 1024 * 1024) { reject(new Error('Con hãy chọn ảnh dưới 15 MB.')); return; }
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Không mở được ảnh này.'));
     reader.onload = () => {
@@ -1826,13 +1879,13 @@ function compressImageFile(file) {
       img.onload = () => {
         try {
           const canvas = document.createElement('canvas');
-          const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+          const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
           canvas.width = Math.max(1, Math.round(img.width * scale));
           canvas.height = Math.max(1, Math.round(img.height * scale));
           canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          let result = canvas.toDataURL('image/jpeg', 0.72);
-          if (result.length > 600000) { const smaller = Math.min(1, 900 / Math.max(img.width, img.height)); canvas.width = Math.max(1, Math.round(img.width * smaller)); canvas.height = Math.max(1, Math.round(img.height * smaller)); canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height); result = canvas.toDataURL('image/jpeg', 0.58); }
-          if (result.length > 600000) throw new Error('Ảnh vẫn quá lớn. Con hãy cắt bớt phần không phải bài tập rồi thử lại.');
+          let result = canvas.toDataURL('image/jpeg', 0.7);
+          if (result.length > 520000) { const smaller = Math.min(1, 880 / Math.max(img.width, img.height)); canvas.width = Math.max(1, Math.round(img.width * smaller)); canvas.height = Math.max(1, Math.round(img.height * smaller)); canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height); result = canvas.toDataURL('image/jpeg', 0.56); }
+          if (result.length > 550000) throw new Error('Ảnh vẫn quá lớn. Con hãy cắt bớt phần không phải bài tập rồi thử lại.');
           resolve(result);
         } catch (error) { reject(error); }
       };
@@ -1841,37 +1894,64 @@ function compressImageFile(file) {
     reader.readAsDataURL(file);
   });
 }
-async function setCaptureImage(file) {
+async function setCaptureImages(fileList) {
   if (!captureDraft) return;
+  const incoming = [...(fileList || [])].filter(Boolean);
+  if (!incoming.length) return;
+  if (!Array.isArray(captureDraft.images)) captureDraft.images = captureDraft.image ? [captureDraft.image] : [];
+  const remainingSlots = MAX_CAPTURE_IMAGES - captureDraft.images.length;
+  if (remainingSlots <= 0) {
+    $('#captureImageStatus').textContent = `Đã đủ tối đa ${MAX_CAPTURE_IMAGES} ảnh. Con bấm ✕ trên từng ảnh nếu muốn đổi nhé.`;
+    return;
+  }
+  const filesToProcess = incoming.slice(0, remainingSlots);
+  const skippedLimit = incoming.length - filesToProcess.length;
   const token = ++captureImageToken;
-  setCaptureReading(true, '📷 Đang chuẩn bị ảnh...', false);
+  setCaptureReading(true, `📷 Đang chuẩn bị ${filesToProcess.length} ảnh...`, false);
   $('#captureError').textContent = '';
-  $('#captureImageStatus').textContent = 'Đang chuẩn bị ảnh...';
+  $('#captureImageStatus').textContent = `Đang chuẩn bị ${filesToProcess.length} ảnh...`;
+  let addedCount = 0;
+  let lastError = '';
   try {
-    const image = await compressImageFile(file);
+    for (const file of filesToProcess) {
+      try {
+        const image = await compressImageFile(file);
+        if (!captureDraft || token !== captureImageToken) return;
+        if (captureDraft.images.length < MAX_CAPTURE_IMAGES) {
+          captureDraft.images.push(image);
+          addedCount++;
+        }
+      } catch (error) {
+        lastError = error?.message || 'Chưa thêm được ảnh.';
+      }
+    }
     if (!captureDraft || token !== captureImageToken) return;
-    captureDraft.image = image;
-    $('#captureImage').src = image;
-    $('#captureImagePlaceholder')?.classList.add('hidden');
-    $('#captureImagePreview').classList.remove('hidden');
-    $('#captureImageStatus').textContent = '✓ Đã thêm ảnh. Bấm “✨ Cà Chua AI tách bài →” để AI đọc hết bài trong ảnh nhé!';
-  } catch (error) { if (token === captureImageToken) $('#captureImageStatus').textContent = error.message || 'Chưa thêm được ảnh.'; }
-  finally { if (token === captureImageToken) setCaptureReading(false); }
+    renderCaptureImagesPreview();
+    if (addedCount > 0) {
+      const total = captureDraft.images.length;
+      const limitNote = skippedLimit > 0 ? ` (chỉ nhận tối đa ${MAX_CAPTURE_IMAGES} ảnh)` : '';
+      const errNote = lastError ? ` · ${lastError}` : '';
+      $('#captureImageStatus').textContent = `✓ Đã có ${total} ảnh${limitNote}${errNote}. Bấm “✨ Cà Chua AI tách bài →” để AI đọc hết các ảnh nhé!`;
+    } else {
+      $('#captureImageStatus').textContent = lastError || 'Chưa thêm được ảnh.';
+    }
+  } finally {
+    if (token === captureImageToken) setCaptureReading(false);
+  }
 }
 async function handleCaptureDrop(dataTransfer) {
   if (!captureDraft || !dataTransfer) return;
-  const files = [...(dataTransfer.files || [])];
-  let file = files.find(isImageFile);
-  if (!file && dataTransfer.items) {
+  const files = [...(dataTransfer.files || [])].filter(isImageFile);
+  if (!files.length && dataTransfer.items) {
     for (const item of [...dataTransfer.items]) {
       if (item.kind === 'file') {
         const candidate = item.getAsFile();
-        if (candidate && (isImageFile(candidate) || item.type.startsWith('image/'))) { file = candidate; break; }
+        if (candidate && (isImageFile(candidate) || item.type.startsWith('image/'))) files.push(candidate);
       }
     }
   }
-  if (file) {
-    await setCaptureImage(file);
+  if (files.length) {
+    await setCaptureImages(files);
     return;
   }
   const uriList = dataTransfer.getData('text/uri-list') || '';
@@ -1884,7 +1964,7 @@ async function handleCaptureDrop(dataTransfer) {
       const blob = await response.blob();
       if (blob.type.startsWith('image/')) {
         const ext = (blob.type.split('/')[1] || 'png').replace(/[^a-z0-9]/gi, '') || 'png';
-        await setCaptureImage(new File([blob], `dropped-image.${ext}`, { type: blob.type }));
+        await setCaptureImages([new File([blob], `dropped-image.${ext}`, { type: blob.type })]);
         return;
       }
     } catch {
@@ -1893,15 +1973,6 @@ async function handleCaptureDrop(dataTransfer) {
     }
   }
   $('#captureImageStatus').textContent = 'Không nhận ra tệp ảnh. Con hãy kéo ảnh (.png, .jpg) từ máy hoặc bấm trực tiếp vào khung Hình Ảnh để chọn ảnh nhé.';
-}
-async function pasteCaptureText() {
-  try {
-    if (!navigator.clipboard?.readText) throw new Error('unsupported');
-    const copied = (await navigator.clipboard.readText()).trim();
-    if (!copied) { $('#captureSpeechStatus').textContent = 'Chưa có tin nhắn để dán. Con thử nhấn giữ ô chữ rồi chọn “Dán” nhé.'; return; }
-    $('#captureText').value = [$('#captureText').value.trim(), copied].filter(Boolean).join('\n');
-    $('#captureSpeechStatus').textContent = 'Đã dán rồi! Con đọc lại xem có đúng bài không nhé.';
-  } catch { $('#captureText').focus(); $('#captureSpeechStatus').textContent = 'Con nhấn giữ ô nội dung rồi chọn “Dán”, hoặc tự gõ bài cô giao.'; }
 }
 function startCaptureSpeech() {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1924,7 +1995,8 @@ async function continueCapturedTask(skipAi = false) {
   if (captureImagePending && !skipAi) { $('#captureError').textContent = 'Cà Chua AI đang đọc bài. Con đợi một chút nhé.'; return; }
   captureDraft.source = $('#captureSource')?.value || captureDraft.source || 'sheet';
   const text = $('#captureText').value.trim().slice(0, 8000);
-  if (!text && !captureDraft.image) { $('#captureError').textContent = 'Con hãy dán bảng bài tập, nói hoặc thêm ảnh trước nhé.'; return; }
+  const images = Array.isArray(captureDraft.images) ? captureDraft.images : (captureDraft.image ? [captureDraft.image] : []);
+  if (!text && !images.length) { $('#captureError').textContent = 'Con hãy dán bảng bài tập, nói hoặc thêm ảnh trước nhé.'; return; }
   captureRecognition?.stop(); captureRecognition = null;
   $('#captureError').textContent = '';
 
@@ -1932,7 +2004,7 @@ async function continueCapturedTask(skipAi = false) {
     captureAbortController?.abort();
     captureAbortController = null;
     setCaptureReading(false);
-    const draft = { ...captureDraft, text, aiTasks: null, aiError: null };
+    const draft = { ...captureDraft, images, image: images[0] || null, text, aiTasks: null, aiError: null };
     $('#captureDialog').close();
     openReviewDialog(draft);
     return;
@@ -1951,7 +2023,8 @@ async function continueCapturedTask(skipAi = false) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         text,
-        imageDataUrl: captureDraft.image || null,
+        imageDataUrls: images,
+        imageDataUrl: images[0] || null,
         sourceTitle: sourceName(captureDraft.source),
         today: todayISO()
       }),
@@ -2028,34 +2101,26 @@ function openReviewDialog(draft) {
   $('#reviewError').textContent = '';
   $('#reviewList').replaceChildren();
   (items.length ? items : [{ title: '', due: todayISO() }]).forEach((item) => addReviewRow(item));
-  const image = $('#reviewImage');
-  if (draft.image) { image.src = draft.image; image.classList.remove('hidden'); }
-  else { image.removeAttribute('src'); image.classList.add('hidden'); }
+  const images = Array.isArray(draft.images) ? draft.images : (draft.image ? [draft.image] : []);
+  renderImageGrid($('#reviewImages'), images, 'Ảnh bài tập');
   $('#reviewDialog').showModal();
   $('#reviewList input')?.focus();
 }
 function backToCapture() {
   if (!reviewDraft) return;
   const draft = reviewDraft;
+  const images = Array.isArray(draft.images) ? [...draft.images] : (draft.image ? [draft.image] : []);
   $('#reviewDialog').close();
-  captureDraft = { source: draft.source || 'sheet', text: draft.text || '', image: draft.image || null, originTab: draft.originTab || currentTab };
+  captureDraft = { source: draft.source || 'sheet', text: draft.text || '', images, image: images[0] || null, originTab: draft.originTab || currentTab };
   setCaptureReading(false);
   setCaptureMicState(false);
   const group = SOURCE_GROUPS.find((item) => item.addSource === captureDraft.source || item.sources.includes(captureDraft.source));
-  $('#captureTitle').textContent = group?.title || sourceName(captureDraft.source);
+  $('#captureTitle').textContent = group ? groupDisplayTitle(group) : sourceName(captureDraft.source);
   if ($('#captureSource')) $('#captureSource').value = captureDraft.source;
   $('#captureText').value = draft.text || '';
   $('#captureImageInput').value = '';
-  if (draft.image) {
-    $('#captureImage').src = draft.image;
-    $('#captureImagePlaceholder')?.classList.add('hidden');
-    $('#captureImagePreview').classList.remove('hidden');
-  } else {
-    $('#captureImage').removeAttribute('src');
-    $('#captureImagePlaceholder')?.classList.remove('hidden');
-    $('#captureImagePreview').classList.add('hidden');
-  }
-  $('#captureImageStatus').textContent = draft.image ? 'Ảnh đã sẵn sàng.' : '';
+  renderCaptureImagesPreview();
+  $('#captureImageStatus').textContent = images.length ? `Đã có ${images.length} ảnh sẵn sàng.` : '';
   $('#captureDialog').showModal();
 }
 function saveReviewedTasks() {
@@ -2078,7 +2143,31 @@ function saveReviewedTasks() {
   const statusKey = matchedGroup?.id;
   const firstId = uid();
   const createdAt = new Date().toISOString();
-  const tasks = selected.map(({ title, subject, required, type, due, materials, note }, index) => ({ id: index ? uid() : firstId, title: title.slice(0, 120), source, type: TYPE_LABELS[type] ? type : 'homework', required, subject: subject.slice(0, 50), due: due || todayISO(), dueTime: '', plan: '', materials: materials.slice(0, 240), url: '', note: note.slice(0, 300), evidenceText: reviewDraft.text || '', evidenceImage: index ? null : reviewDraft.image || null, imageTaskId: index && reviewDraft.image ? firstId : null, done: false, completedAt: null, completedOn: null, createdAt }));
+  const draftImages = Array.isArray(reviewDraft.images)
+    ? reviewDraft.images.filter(isValidStoredImage)
+    : (isValidStoredImage(reviewDraft.image) ? [reviewDraft.image] : []);
+  const tasks = selected.map(({ title, subject, required, type, due, materials, note }, index) => ({
+    id: index ? uid() : firstId,
+    title: title.slice(0, 120),
+    source,
+    type: TYPE_LABELS[type] ? type : 'homework',
+    required,
+    subject: subject.slice(0, 50),
+    due: due || todayISO(),
+    dueTime: '',
+    plan: '',
+    materials: materials.slice(0, 240),
+    url: '',
+    note: note.slice(0, 300),
+    evidenceText: reviewDraft.text || '',
+    evidenceImage: index ? null : (draftImages[0] || null),
+    evidenceImages: index ? [] : draftImages,
+    imageTaskId: index && draftImages.length ? firstId : null,
+    done: false,
+    completedAt: null,
+    completedOn: null,
+    createdAt
+  }));
   const wasResolved = sourcesResolved();
   const previousStatus = statusKey ? state.daily.sourceStatus[statusKey] : undefined;
   const previousSources = [...state.daily.sources];
@@ -2826,11 +2915,12 @@ function openTaskDialog(task = null, suggestedSource = 'sheet', draft = null) {
   refreshSourceSelectOptions(task?.source || suggestedSource);
   $('#formError').textContent = '';
   $('#dialogTitle').textContent = task ? 'Sửa bài đã ghi' : 'Ghi bài mới';
-  $('#taskDialogHint').textContent = draft?.image ? 'Cà chua đã giữ ảnh. Con xem lại chữ, ghi tên bài và ngày cần xong rồi bấm “Lưu bài” nhé. Nếu ảnh có nhiều bài, con ghi từng bài.' : 'Ghi tên bài và nơi cô giao trước. Các ô khác con có thể điền sau.';
-  const reviewImage = draft?.image || (task && taskImage(task));
-  $('#taskImageReview').classList.toggle('hidden', !reviewImage);
-  if (reviewImage) $('#taskReviewImage').src = reviewImage;
-  else $('#taskReviewImage').removeAttribute('src');
+  const reviewImagesList = Array.isArray(draft?.images) && draft.images.length
+    ? draft.images.filter(isValidStoredImage)
+    : (isValidStoredImage(draft?.image) ? [draft.image] : (task ? taskImages(task) : []));
+  $('#taskDialogHint').textContent = reviewImagesList.length ? 'Cà chua đã giữ ảnh. Con xem lại chữ, ghi tên bài và ngày cần xong rồi bấm “Lưu bài” nhé. Nếu ảnh có nhiều bài, con ghi từng bài.' : 'Ghi tên bài và nơi cô giao trước. Các ô khác con có thể điền sau.';
+  $('#taskImageReview').classList.toggle('hidden', !reviewImagesList.length);
+  renderImageGrid($('#taskReviewImages'), reviewImagesList, 'Ảnh con đã thêm');
   const fields = $('#taskForm').elements;
   if (task) {
     for (const key of ['title', 'source', 'type', 'subject', 'due', 'dueTime', 'plan', 'materials', 'url', 'note']) fields.namedItem(key).value = task[key] || '';
@@ -2856,7 +2946,16 @@ function saveTask(event) {
   if (due && plan && plan > due) return error('Ngày dự định làm cần trước hoặc đúng ngày hết hạn.');
   if (url && !validUrl(url)) return error('Link cần bắt đầu bằng http:// hoặc https://.');
   const current = state.tasks.find((t) => t.id === editingId);
-  const task = { id: current?.id || uid(), title: title.slice(0, 120), source, type: TYPE_LABELS[data.type] ? data.type : 'homework', required: data.required !== 'no', subject: String(data.subject || '').trim().slice(0, 50), due, dueTime: due ? String(data.dueTime || '') : '', plan, materials: String(data.materials || '').trim().slice(0, 240), url, note: String(data.note || '').trim().slice(0, 300), evidenceText: current?.evidenceText || captureDraft?.text || '', evidenceImage: current?.evidenceImage || captureDraft?.image || null, imageTaskId: current?.imageTaskId || null, studyMsByDay: current?.studyMsByDay || {}, studyAdvice: current?.studyAdvice || '', rewardChoice: current?.rewardChoice || null, momRewardedAt: current?.momRewardedAt || null, done: current?.done || false, completedAt: current?.completedAt || null, completedOn: current?.completedOn || null, createdAt: current?.createdAt || new Date().toISOString() };
+  const currentOwnedImages = current && !current.imageTaskId
+    ? (Array.isArray(current.evidenceImages) && current.evidenceImages.length
+      ? current.evidenceImages.filter(isValidStoredImage)
+      : (isValidStoredImage(current.evidenceImage) ? [current.evidenceImage] : []))
+    : [];
+  const draftImages = Array.isArray(captureDraft?.images) && captureDraft.images.length
+    ? captureDraft.images.filter(isValidStoredImage)
+    : (isValidStoredImage(captureDraft?.image) ? [captureDraft.image] : []);
+  const ownedImages = currentOwnedImages.length ? currentOwnedImages : (current?.imageTaskId ? [] : draftImages);
+  const task = { id: current?.id || uid(), title: title.slice(0, 120), source, type: TYPE_LABELS[data.type] ? data.type : 'homework', required: data.required !== 'no', subject: String(data.subject || '').trim().slice(0, 50), due, dueTime: due ? String(data.dueTime || '') : '', plan, materials: String(data.materials || '').trim().slice(0, 240), url, note: String(data.note || '').trim().slice(0, 300), evidenceText: current?.evidenceText || captureDraft?.text || '', evidenceImage: ownedImages[0] || null, evidenceImages: ownedImages, imageTaskId: current?.imageTaskId || null, studyMsByDay: current?.studyMsByDay || {}, studyAdvice: current?.studyAdvice || '', rewardChoice: current?.rewardChoice || null, momRewardedAt: current?.momRewardedAt || null, done: current?.done || false, completedAt: current?.completedAt || null, completedOn: current?.completedOn || null, createdAt: current?.createdAt || new Date().toISOString() };
   const wasResolved = sourcesResolved();
   const oldIndex = current ? state.tasks.indexOf(current) : -1;
   const previousSources = [...state.daily.sources];
@@ -2965,18 +3064,19 @@ function actOnTask(action, id, originEl = null) {
   if (action === 'evidence') {
     $('#evidenceTitle').textContent = `Nội dung cô giao: ${task.title}`;
     $('#evidenceText').textContent = task.evidenceText || '';
-    const image = $('#evidenceImage');
-    const storedImage = taskImage(task);
-    if (typeof storedImage === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(storedImage)) { image.src = storedImage; image.classList.remove('hidden'); }
-    else { image.removeAttribute('src'); image.classList.add('hidden'); }
+    renderImageGrid($('#evidenceImages'), taskImages(task), `Ảnh đề bài: ${task.title}`);
     $('#evidenceDialog').showModal();
     $('#closeEvidence').focus();
   }
   if (action === 'delete' && confirm(`Xóa việc “${task.title}”?`)) {
     const linked = state.tasks.filter((item) => item.imageTaskId === id);
-    if (task.evidenceImage && linked.length) {
+    const ownedImages = Array.isArray(task.evidenceImages) && task.evidenceImages.length
+      ? task.evidenceImages.filter(isValidStoredImage)
+      : (isValidStoredImage(task.evidenceImage) ? [task.evidenceImage] : []);
+    if (ownedImages.length && linked.length) {
       const nextOwner = linked[0];
-      nextOwner.evidenceImage = task.evidenceImage;
+      nextOwner.evidenceImage = ownedImages[0] || null;
+      nextOwner.evidenceImages = ownedImages;
       nextOwner.imageTaskId = null;
       linked.slice(1).forEach((item) => { item.imageTaskId = nextOwner.id; });
     }
@@ -3828,19 +3928,24 @@ function init() {
   $('#closeCapture').addEventListener('click', closeCaptureDialog);
   $('#captureCancel').addEventListener('click', closeCaptureDialog);
   $('#captureDialog').addEventListener('cancel', () => { captureAbortController?.abort(); captureAbortController = null; setCaptureReading(false); setCaptureMicState(false); captureRecognition?.stop(); captureRecognition = null; captureDraft = null; });
-  $('#capturePasteText').addEventListener('click', pasteCaptureText);
   $('#captureMicrophone').addEventListener('click', startCaptureSpeech);
   $('#captureImageInput').addEventListener('change', (event) => {
-    const file = event.target.files?.[0];
-    if (file) setCaptureImage(file);
+    const files = [...(event.target.files || [])];
+    if (files.length) setCaptureImages(files);
     event.target.value = '';
   });
   $('#captureSkipRead').addEventListener('click', () => { continueCapturedTask(true); });
   $('#capturePasteArea').addEventListener('click', (event) => {
-    if (event.target === $('#captureImageInput') || event.target.closest('#captureRemoveImage')) return;
+    if (
+      event.target === $('#captureImageInput')
+      || event.target.closest('#captureRemoveImage')
+      || event.target.closest('#captureAddMoreImages')
+      || event.target.closest('[data-remove-capture-image]')
+    ) return;
     $('#captureImageInput').click();
   });
   $('#capturePasteArea').addEventListener('keydown', (event) => {
+    if (event.target !== $('#capturePasteArea')) return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       $('#captureImageInput').click();
@@ -3874,12 +3979,33 @@ function init() {
     handleCaptureDrop(event.dataTransfer);
   });
   $('#captureDialog').addEventListener('paste', (event) => {
-    const pastedFile = [...(event.clipboardData?.files || [])].find(isImageFile)
-      || [...(event.clipboardData?.items || [])].find((entry) => entry.type.startsWith('image/'))?.getAsFile();
-    if (pastedFile) {
+    const directFiles = [...(event.clipboardData?.files || [])].filter(isImageFile);
+    const itemFiles = [...(event.clipboardData?.items || [])]
+      .filter((entry) => entry.kind === 'file' && entry.type.startsWith('image/'))
+      .map((entry) => entry.getAsFile())
+      .filter(Boolean);
+    const pastedFiles = directFiles.length ? directFiles : itemFiles;
+    if (pastedFiles.length) {
       event.preventDefault();
-      setCaptureImage(pastedFile);
+      setCaptureImages(pastedFiles);
     }
+  });
+  $('#captureAddMoreImages')?.addEventListener('click', (event) => {
+    event.stopPropagation();
+    $('#captureImageInput').click();
+  });
+  $('#captureImageGallery')?.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-remove-capture-image]');
+    if (!btn || !captureDraft) return;
+    event.stopPropagation();
+    const index = Number(btn.dataset.removeCaptureImage);
+    if (!Number.isInteger(index) || index < 0 || index >= captureDraft.images.length) return;
+    captureDraft.images.splice(index, 1);
+    renderCaptureImagesPreview();
+    $('#captureImageInput').value = '';
+    $('#captureImageStatus').textContent = captureDraft.images.length
+      ? `Còn ${captureDraft.images.length} ảnh. Con có thể thêm tối đa ${MAX_CAPTURE_IMAGES} ảnh.`
+      : 'Đã bỏ hết ảnh.';
   });
   $('#captureRemoveImage').addEventListener('click', (event) => {
     event.stopPropagation();
@@ -3887,12 +4013,10 @@ function init() {
     captureAbortController?.abort();
     captureAbortController = null;
     setCaptureReading(false);
-    if (captureDraft) captureDraft.image = null;
-    $('#captureImage').removeAttribute('src');
-    $('#captureImagePreview').classList.add('hidden');
-    $('#captureImagePlaceholder')?.classList.remove('hidden');
+    if (captureDraft) { captureDraft.images = []; captureDraft.image = null; }
+    renderCaptureImagesPreview();
     $('#captureImageInput').value = '';
-    $('#captureImageStatus').textContent = 'Đã bỏ ảnh.';
+    $('#captureImageStatus').textContent = 'Đã bỏ hết ảnh.';
   });
   $('#captureContinue').addEventListener('click', () => continueCapturedTask(false));
   $('#closeReview').addEventListener('click', () => { $('#reviewDialog').close(); reviewDraft = null; captureDraft = null; });
