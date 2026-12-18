@@ -36,6 +36,7 @@
       </div>
     </div>
   </div>
+
   <div class="app-shell">
     <header class="site-header">
       <button id="profileSwitcherBtn" class="brand profile-switcher-btn" type="button" aria-label="Đổi hồ sơ bé đang học">
@@ -53,15 +54,30 @@
         </div>
         <button id="headerMenuBtn" class="button button-quiet header-menu-button" type="button" aria-expanded="false" aria-controls="moreMenu" aria-label="Mở menu"><span aria-hidden="true">☰</span><span>Menu</span></button>
       </div>
-      <nav id="moreMenu" class="more-menu hidden" aria-label="Menu các mục khác"><button id="addTaskMenu" class="tab" type="button">＋ Ghi bài mới</button><button class="tab" type="button" data-tab="agreement">🤝 Quà cả nhà</button><button class="tab" type="button" data-tab="upcoming">📋 Tất cả bài</button><button class="tab" type="button" data-tab="library">📚 Đọc truyện</button><button class="tab" type="button" data-tab="wardrobe">👕 Tủ đồ Cà Chua</button><button class="tab" type="button" data-tab="parent">💛 Bố mẹ xem</button><button id="loadDemoMobile" class="tab" type="button">✨ Thử bài mẫu</button></nav>
+      <nav id="moreMenu" class="more-menu hidden" aria-label="Menu các mục khác">
+        <button id="addTaskMenu" class="tab" type="button">＋ Ghi bài mới</button>
+        <button id="openTimetableMenuBtn" class="tab" type="button">📅 Thời khóa biểu &amp; Soạn sách</button>
+        <button class="tab" type="button" data-tab="upcoming">📋 Tất cả bài</button>
+        <button class="tab" type="button" data-tab="library">📚 Đọc truyện</button>
+        <button class="tab" type="button" data-tab="wardrobe">👕 Tủ đồ Cà Chua</button>
+        <button class="tab" type="button" data-tab="agreement">🤝 Quà cả nhà</button>
+        <button id="loadDemoMobile" class="tab" type="button">✨ Thử bài mẫu</button>
+      </nav>
     </header>
+
+    <aside id="tomatoCompanion" class="tomato-companion hidden" aria-live="polite">
+      <button id="tomatoCompanionBtn" class="tomato-companion-actor" type="button" aria-label="Cà chua đồng hành">
+        <span id="tomatoCompanionFace" class="tomato-companion-face" aria-hidden="true"></span>
+      </button>
+      <div id="tomatoCompanionBubble" class="tomato-companion-bubble">Mình cùng kiểm tra bài tập về nhà nhé!</div>
+    </aside>
 
     <main>
       <section class="hero" aria-labelledby="heroTitle">
         <div class="hero-copy">
-          <p class="eyebrow">HÀNH TRÌNH HỌC VUI 7 BƯỚC</p>
-          <h1 id="heroTitle">Hôm nay mình làm gì?</h1>
-          <p class="hero-sub">Chạm vào từng hình, làm xong cùng Cà Chua nhận sao nhé!</p>
+          <p class="eyebrow">PORODOMO · GÓC HỌC TẬP VUI 7 BƯỚC</p>
+          <h1 id="heroTitle">Hôm nay mình học gì nào?</h1>
+          <p class="hero-sub">Chạm từng bước theo thứ tự từ 1 đến 7 để hoàn thành gọn gàng cùng Cà Chua nhé!</p>
           <div id="heroStepDots" class="hero-step-dots" aria-hidden="true"></div>
         </div>
         <button id="heroTomatoStage" class="hero-tomato-stage" type="button" aria-label="Chạm vào Cà Chua để nghe lời cổ vũ vui vẻ">
@@ -70,14 +86,14 @@
         </button>
       </section>
 
-      <nav class="tabs" aria-label="Các khu vực của ứng dụng">
-        <button class="tab active" type="button" data-tab="summary" aria-current="page"><span class="tab-step" aria-hidden="true">1</span><span class="tab-ico" aria-hidden="true">🗂️</span><span class="tab-label">Tìm bài</span></button>
-        <button class="tab" type="button" data-tab="priority"><span class="tab-step" aria-hidden="true">2</span><span class="tab-ico" aria-hidden="true">🏁</span><span class="tab-label">Chặng đua</span></button>
-        <button class="tab" type="button" data-tab="prep"><span class="tab-step" aria-hidden="true">3</span><span class="tab-ico" aria-hidden="true">🎒</span><span class="tab-label">Chuẩn bị</span></button>
-        <button class="tab" type="button" data-tab="timer"><span class="tab-step" aria-hidden="true">4</span><span class="tab-ico" aria-hidden="true">🍅</span><span class="tab-label">Học bài</span></button>
-        <button class="tab" type="button" data-tab="break"><span class="tab-step" aria-hidden="true">5</span><span class="tab-ico" aria-hidden="true">☕</span><span class="tab-label">Giờ nghỉ</span></button>
-        <button class="tab" type="button" data-tab="journal"><span class="tab-step" aria-hidden="true">6</span><span class="tab-ico" aria-hidden="true">📔</span><span class="tab-label">Nhật ký</span></button>
-        <button class="tab" type="button" data-tab="reward"><span class="tab-step" aria-hidden="true">7</span><span class="tab-ico" aria-hidden="true">🏆</span><span class="tab-label">Nhận quà</span></button>
+      <nav class="tabs" aria-label="7 màn hình chính của ứng dụng">
+        <button class="tab active" type="button" data-tab="summary" aria-current="page"><span class="tab-step" aria-hidden="true">1</span><span class="tab-ico" aria-hidden="true">🗂️</span><span class="tab-label">Tổng hợp BTVN</span></button>
+        <button class="tab" type="button" data-tab="priority"><span class="tab-step" aria-hidden="true">2</span><span class="tab-ico" aria-hidden="true">🗺️</span><span class="tab-label">Sắp xếp BTVN</span></button>
+        <button class="tab" type="button" data-tab="timer"><span class="tab-step" aria-hidden="true">3</span><span class="tab-ico" aria-hidden="true">🍅</span><span class="tab-label">Học hành hăng say</span></button>
+        <button class="tab" type="button" data-tab="break"><span class="tab-step" aria-hidden="true">4</span><span class="tab-ico" aria-hidden="true">☕</span><span class="tab-label">Góc giải lao</span></button>
+        <button class="tab" type="button" data-tab="journal"><span class="tab-step" aria-hidden="true">5</span><span class="tab-ico" aria-hidden="true">🎤</span><span class="tab-label">Nhật ký kì diệu</span></button>
+        <button class="tab" type="button" data-tab="reward"><span class="tab-step" aria-hidden="true">6</span><span class="tab-ico" aria-hidden="true">🏆</span><span class="tab-label">Góc khen thưởng</span></button>
+        <button class="tab" type="button" data-tab="parent"><span class="tab-step" aria-hidden="true">7</span><span class="tab-ico" aria-hidden="true">💛</span><span class="tab-label">Dành cho bố mẹ</span></button>
         <button id="moreButton" class="tab more-button" type="button" aria-expanded="false" aria-controls="moreMenu"><span class="tab-ico" aria-hidden="true">☰</span><span class="tab-label">Thêm</span></button>
       </nav>
 
@@ -87,49 +103,155 @@
         <div class="stats" id="stats"></div>
         <div class="dashboard-grid">
           <section class="card source-card" aria-labelledby="sourceTitle">
-            <div class="section-heading"><div><p class="eyebrow">BƯỚC 1</p><h2 id="sourceTitle">Con đã xem đủ nguồn chưa?</h2></div><span id="sourceCount" class="count-pill"></span></div>
+            <div class="section-heading"><div><p class="eyebrow">NGUỒN BÀI</p><h2 id="sourceTitle">Con đã xem đủ nguồn chưa?</h2></div><span id="sourceCount" class="count-pill"></span></div>
             <p class="muted">Xem từng nơi cô giao việc. Nếu thấy bài mới, bấm “Ghi bài mới”.</p>
             <div id="sourceList" class="check-list"></div>
             <p id="sourceMessage" class="inline-message"></p>
           </section>
           <section class="card materials-card" aria-labelledby="materialsTitle">
-            <div class="section-heading"><div><p class="eyebrow">BƯỚC 2</p><h2 id="materialsTitle">Chuẩn bị trước khi học</h2></div><span id="materialCount" class="count-pill"></span></div>
+            <div class="section-heading"><div><p class="eyebrow">ĐỒ DÙNG</p><h2 id="materialsTitle">Chuẩn bị trước khi học</h2></div><span id="materialCount" class="count-pill"></span></div>
             <p class="muted">Đồ riêng của các bài tối nay, ngoài bút, thước và tẩy thường dùng.</p>
             <div id="materialList" class="check-list"></div>
-            <p class="small-note">Trước khi học, con có thể lấy sẵn nước và đi vệ sinh nếu cần. Khi cần nghỉ thêm, con cứ nghỉ nhé.</p>
+            <p class="small-note">Trước khi học, con có thể lấy sẵn nước và đi vệ sinh nếu cần.</p>
           </section>
         </div>
 
         <section class="card tasks-card" aria-labelledby="todayTitle">
-          <div class="section-heading"><div><p class="eyebrow">BƯỚC 3</p><h2 id="todayTitle">Bài nào chưa xong, bài nào đã xong?</h2></div><button id="addTaskInline" class="button button-quiet" type="button">＋ Thêm bài</button></div>
-          <p class="muted">Bài gần hạn được đưa lên trước. Con vẫn có thể chọn bài mình muốn làm.</p>
+          <div class="section-heading"><div><p class="eyebrow">DANH SÁCH</p><h2 id="todayTitle">Bài nào chưa xong, bài nào đã xong?</h2></div><button id="addTaskInline" class="button button-quiet" type="button">＋ Thêm bài</button></div>
+          <p class="muted">Bài gần hạn được đưa lên trước.</p>
           <div id="todayTasks" class="task-list"></div>
         </section>
 
         <section class="card timer-card" aria-labelledby="timerTitle">
-          <div class="section-heading"><div><p class="eyebrow">BƯỚC 4 · ĐỒNG HỒ HỌC VUI</p><h2 id="timerTitle">🍅 Học 25 phút · Nghỉ 5 phút</h2></div><span class="timer-icon" aria-hidden="true">⏱️</span></div>
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">MÀN 3 · PORODOMO HỌC HÀNH HĂNG SAY</p>
+              <h2 id="timerTitle">🍅 Học 25 phút · Nghỉ 5 phút</h2>
+            </div>
+            <span class="timer-icon" aria-hidden="true">⏱️</span>
+          </div>
+
           <div id="timerScene" class="timer-scene scene-idle" aria-hidden="true">
             <div class="run-scene"><span class="scene-sun"></span><span class="scene-cloud scene-cloud-one">☁</span><span class="scene-cloud scene-cloud-two">☁</span><span id="breakSoonSceneTag" class="break-soon-scene-tag hidden">☕ Sắp được nghỉ 5 phút rồi!</span><div class="runner"><div id="runnerTomatoFace" class="runner-tomato-face"></div><span class="runner-legs"><i></i><i></i></span><span class="runner-dust"></span></div><div class="running-track"></div></div>
             <div class="rest-scene"><img src="rest-stop.svg" alt="Quán cà phê nghỉ chân của cà chua"><div id="restTomatoActor" class="rest-tomato-actor"></div></div>
           </div>
+
           <p id="sceneCaption" class="scene-caption" role="status">Cà Chua đang đợi con bấm Bắt đầu học!</p>
           <p id="breakSoonBanner" class="break-soon-banner hidden" role="status"></p>
-          <div id="breakActivityBox" class="break-activity-box hidden" role="status"><strong>☕ Quán cà phê Cà Chua · Giờ nghỉ 5 phút!</strong><span>Nhạc vui đã bật! Chọn 1 trò chơi ở Bước 5 nhé.</span><button id="timerOpenBreakStep" class="button button-primary button-small" type="button">☕ Chọn trò giờ nghỉ →</button></div>
-          <div id="timerRecallBox" class="break-recall-box hidden" role="alert"><strong id="timerRecallTitle"></strong><p id="timerRecallText" class="muted"></p><button id="timerConfirmReturnBtn" class="button button-primary" type="button">✓ Con quay lại bàn rồi!</button></div>
-          <div class="timer-layout"><div><p id="timerPhase" class="timer-phase">Sẵn sàng bắt đầu</p><div id="timerDisplay" class="timer-display" role="timer" aria-live="off">25:00</div><p id="breakOverrun" class="break-overrun hidden" role="status"></p><p id="timerTask" class="muted">Chọn 1 bài ở Chặng đua hoặc bấm Bắt đầu học!</p><div id="timerPrepPrompt" class="timer-prep-prompt hidden"><p id="timerPrepText" class="small-note"></p><button id="goPrepFromTimer" class="button button-quiet button-small" type="button">🎒 Sang Bước 3 tích đủ đồ</button></div><a id="timerLink" class="task-link hidden" target="_blank" rel="noopener noreferrer">↗ Mở link bài tập</a></div><div class="timer-actions"><button id="timerMain" class="button button-primary" type="button">▶ Bắt đầu học!</button><button id="timerPause" class="button button-quiet hidden" type="button">⏸ Tạm dừng</button><button id="timerStop" class="button button-text hidden" type="button">⏹ Dừng lại</button></div></div>
-          <div class="timer-quick-actions"><button id="musicToggle" class="button button-quiet button-small music-toggle" type="button" aria-pressed="true">♫ Nhạc học bài: Bật</button><button id="timerComplete" class="button button-primary button-small hidden" type="button">✓ Xong bài này!</button></div>
+          <div id="breakActivityBox" class="break-activity-box hidden" role="status">
+            <strong>☕ Quán cà phê Cà Chua · Giờ nghỉ 5 phút!</strong>
+            <span>Nhạc vui đã bật! Chọn 1 trò chơi ở Màn 4 · Góc giải lao nhé.</span>
+            <button id="timerOpenBreakStep" class="button button-primary button-small" type="button">☕ Mở Góc giải lao →</button>
+          </div>
+          <div id="timerRecallBox" class="break-recall-box hidden" role="alert">
+            <strong id="timerRecallTitle"></strong>
+            <p id="timerRecallText" class="muted"></p>
+            <button id="timerConfirmReturnBtn" class="button button-primary" type="button">✓ Con quay lại bàn rồi!</button>
+          </div>
+
+          <div class="timer-layout">
+            <div class="timer-clock-cluster">
+              <div class="focus-progress-row">
+                <div id="focusProgressRing" class="focus-progress-ring" aria-hidden="true">
+                  <svg viewBox="0 0 84 84">
+                    <circle class="focus-ring-bg" cx="42" cy="42" r="35"></circle>
+                    <circle id="focusProgressCircle" class="focus-ring-fill" cx="42" cy="42" r="35" stroke-dasharray="219.91" stroke-dashoffset="219.91"></circle>
+                  </svg>
+                  <span id="focusProgressPct" class="focus-ring-pct">0%</span>
+                </div>
+                <div class="timer-clock-meta">
+                  <p id="timerPhase" class="timer-phase">Sẵn sàng bắt đầu</p>
+                  <div id="timerDisplay" class="timer-display" role="timer" aria-live="off">25:00</div>
+                  <p id="focusProgressText" class="focus-progress-caption">Đã học 0/25 phút · 0%</p>
+                </div>
+              </div>
+              <div class="focus-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div id="focusProgressBar" class="focus-progress-fill" style="width:0%"></div>
+              </div>
+              <p id="breakOverrun" class="break-overrun hidden" role="status"></p>
+            </div>
+
+            <div class="timer-actions">
+              <button id="timerMain" class="button button-primary" type="button">▶ Bắt đầu học!</button>
+              <button id="timerPause" class="button button-quiet hidden" type="button">⏸ Tạm dừng</button>
+              <button id="timerStop" class="button button-text hidden" type="button">⏹ Dừng lại</button>
+            </div>
+          </div>
+
+          <div class="timer-current-study-box">
+            <div class="timer-current-top">
+              <div>
+                <span class="eyebrow">ĐANG HỌC MÔN / BÀI</span>
+                <p id="timerTask" class="timer-current-title">Chọn 1 bài ở Sắp xếp BTVN hoặc bấm Bắt đầu học!</p>
+                <a id="timerLink" class="task-link hidden" target="_blank" rel="noopener noreferrer">↗ Mở link bài tập</a>
+              </div>
+              <button id="timerComplete" class="button button-primary hidden" type="button">✓ Báo cáo đã học xong</button>
+            </div>
+            <div id="timerSwitchWrap" class="timer-switch-wrap">
+              <label for="timerTaskSelect">Đổi bài học trong phiên này:</label>
+              <select id="timerTaskSelect"></select>
+            </div>
+            <div id="timerPrepPrompt" class="timer-prep-prompt hidden">
+              <p id="timerPrepText" class="small-note"></p>
+              <button id="goPrepFromTimer" class="button button-quiet button-small" type="button">🎒 Chuẩn bị đồ cho bài này</button>
+            </div>
+          </div>
+
           <div id="timerNextSuggestion" class="timer-next-suggestion hidden" role="status"></div>
-          <div class="music-volume"><label for="musicVolume">🔊 Âm lượng: <output id="musicVolumeValue" for="musicVolume">70%</output></label><input id="musicVolume" type="range" min="0" max="100" value="70" step="5"><button id="musicPreview" class="button button-quiet button-small" type="button">▶ Nghe thử</button></div>
-          <p class="small-note">💡 Làm xong sớm thì bấm ngay <strong>✓ Xong bài này!</strong> để nhận sao nhé!</p>
+
+          <div class="timer-breakdown-strip" aria-label="Tiến độ bài tập trong buổi học">
+            <div class="timer-breakdown-item">
+              <span class="timer-breakdown-label">🔥 Bắt buộc</span>
+              <strong id="timerStatRequired">0/0 bài</strong>
+            </div>
+            <div class="timer-breakdown-item">
+              <span class="timer-breakdown-label">⭐ Khuyến khích</span>
+              <strong id="timerStatOptional">0/0 bài</strong>
+            </div>
+            <div class="timer-breakdown-item">
+              <span class="timer-breakdown-label">📅 Sắp đến hạn</span>
+              <strong id="timerStatSoon">0 bài</strong>
+            </div>
+          </div>
+
+          <div class="timer-music-panel">
+            <div class="timer-music-row">
+              <div class="timer-music-track">
+                <label for="musicTrackSelect">🎵 Chọn nhạc nhẹ nhàng:</label>
+                <select id="musicTrackSelect">
+                  <option value="stream">🌊 Suối mát êm dịu</option>
+                  <option value="rain">🌧️ Piano mưa nhẹ</option>
+                  <option value="stars">✨ Sao đêm thư giãn</option>
+                  <option value="chime">🎐 Chuông gió yên bình</option>
+                </select>
+              </div>
+              <div class="timer-quick-actions">
+                <button id="musicToggle" class="button button-quiet button-small music-toggle" type="button" aria-pressed="true">♫ Nhạc học: Bật</button>
+                <button id="musicPreview" class="button button-quiet button-small" type="button">▶ Nghe thử</button>
+              </div>
+            </div>
+            <div class="music-volume">
+              <label for="musicVolume">🔊 Âm lượng: <output id="musicVolumeValue" for="musicVolume">70%</output></label>
+              <input id="musicVolume" type="range" min="0" max="100" value="70" step="5">
+            </div>
+          </div>
+
+          <div id="finishTodayTimerWrap" class="finish-today-banner hidden">
+            <div>
+              <strong>🎉 Con đã hoàn thành toàn bộ bài bắt buộc hôm nay!</strong>
+              <span>Mở Thời khóa biểu &amp; Soạn sách ngày mai để kết thúc thật gọn gàng nhé.</span>
+            </div>
+            <button id="finishTodayTimerBtn" class="button button-primary" type="button">🌙 Kết thúc buổi học hôm nay</button>
+          </div>
         </section>
       </section>
 
-      <section id="summaryPanel" class="tab-panel" aria-label="Nguồn cần nạp bài tập">
+      <section id="summaryPanel" class="tab-panel" aria-label="1. Tổng hợp BTVN">
         <div class="summary-intro">
           <div>
-            <p class="eyebrow">BƯỚC 1 · CHẠM ĐỂ XEM BÀI</p>
-            <h2>🗂️ Chạm từng ô để kiểm tra bài</h2>
-            <p>Xem xong mỗi ô, chọn <strong>📝 Có bài</strong>, <strong>😌 Không có bài</strong> hoặc <strong>🌴 Hôm nay nghỉ</strong>.</p>
+            <p class="eyebrow">MÀN 1 · TỔNG HỢP BTVN</p>
+            <h2>🗂️ Kiểm tra từng nơi cô giao bài</h2>
+            <p>Chạm từng ô để chọn <strong>📝 Có bài</strong>, <strong>😌 Không có bài</strong> hoặc <strong>🌴 Hôm nay nghỉ</strong>.</p>
           </div>
           <div class="visual-guide-legend" aria-hidden="true">
             <span>📝 Có bài</span>
@@ -140,31 +262,38 @@
         <div id="summaryStats" class="stats"></div>
         <p id="summaryNotice" class="notice notice-warning" role="status"></p>
         <div id="summarySources" class="source-summary-grid"></div>
-        <button id="summaryNext" class="button button-primary summary-next" type="button" aria-disabled="true">Tiếp: Sang Chặng đua xếp bài 🏁 →</button>
+        <button id="summaryNext" class="button button-primary summary-next" type="button" aria-disabled="true">Tiếp: Sang 2. Sắp xếp BTVN 🗺️ →</button>
       </section>
 
-      <section id="priorityPanel" class="tab-panel hidden" aria-label="Chặng đua thứ tự làm bài tập">
+      <section id="priorityPanel" class="tab-panel hidden" aria-label="2. Sắp xếp BTVN">
         <div class="priority-intro">
-          <p class="eyebrow">BƯỚC 2 · CHẠM BÀI ĐỂ HỌC</p>
-          <h2>🏁 Chặng đua bài tập hôm nay</h2>
-          <p>Làm xong nhóm <strong>🔥 Bắt buộc</strong> trước, nhóm <strong>🔓 Khuyến khích</strong> sẽ tự mở nhé!</p>
+          <p class="eyebrow">MÀN 2 · BẢN ĐỒ CHẶNG BAY</p>
+          <h2>🗺️ Sắp xếp BTVN hôm nay</h2>
+          <p>Theo thứ tự từ <strong>Chặng 1</strong> trở đi — chạm <strong>▶ Học ngay thôi!</strong> để chuẩn bị đồ đúng môn đó hoặc <strong>✓ Đã làm</strong> khi xong nhé!</p>
         </div>
         <div id="priorityRace" class="race-card" aria-live="polite"></div>
+        <div id="finishTodayPriorityWrap" class="finish-today-banner hidden">
+          <div>
+            <strong>🌟 Tuyệt vời! Con đã hoàn thành hết các bài bắt buộc hôm nay!</strong>
+            <span>Hãy bấm để xem Thời khóa biểu, soạn sách vở và lời nhắc của cô cho ngày mai nhé.</span>
+          </div>
+          <button id="finishTodayPriorityBtn" class="button button-primary" type="button">🌙 Kết thúc buổi học hôm nay</button>
+        </div>
         <div id="priorityAlert" class="priority-alert" role="status"></div>
-        <div id="priorityList" class="priority-list"></div>
+        <div id="priorityList" class="flight-map-list"></div>
         <p class="small-note">💡 Mẹo: Muốn xong trước buổi học thêm, con chọn ngày hôm trước ở ô “Cần xong ngày”.</p>
       </section>
 
       <section id="prepPanel" class="tab-panel hidden" aria-label="Chuẩn bị đồ trước khi học">
         <div class="prep-intro">
-          <p class="eyebrow">BƯỚC 3 · TÍCH HÌNH ĐỂ BẬT NÚT START</p>
+          <p class="eyebrow">CHUẨN BỊ ĐỒ HỌC</p>
           <h2>🎒 Chạm vào từng hình con đã chuẩn bị</h2>
-          <p>Tích đủ tất cả các ô màu xanh bên dưới là nút <strong>▶ Start</strong> sẽ hiện ra ngay!</p>
+          <p>Tích đủ việc cá nhân và đồ dùng của môn học rồi bấm Xuất phát nhé!</p>
         </div>
         <div id="prepSummary" class="priority-alert" role="status"></div>
         <section class="card">
           <div class="section-heading">
-            <div><h3>✨ 6 việc cần làm trước khi ngồi bàn</h3><p class="muted">Chạm vào từng thẻ khi con đã làm xong</p></div>
+            <div><h3>✨ Việc cần làm trước khi ngồi bàn</h3><p class="muted">Chạm vào từng thẻ khi con đã làm xong</p></div>
             <span id="prepBasicCount" class="count-pill"></span>
           </div>
           <div id="prepBasicList" class="prep-visual-grid"></div>
@@ -178,20 +307,28 @@
         <div id="prepSubjects" class="prep-subjects"></div>
       </section>
 
-      <section id="timerPanel" class="tab-panel hidden" aria-label="Đồng hồ học 25 phút nghỉ 5 phút"></section>
+      <section id="timerPanel" class="tab-panel hidden" aria-label="3. Học hành hăng say"></section>
 
-      <section id="breakPanel" class="tab-panel hidden" aria-label="Giờ nghỉ 5 phút cùng Cà Chua">
+      <section id="breakPanel" class="tab-panel hidden" aria-label="4. Góc giải lao">
         <div class="break-intro">
           <div>
-            <p class="eyebrow">BƯỚC 5 · GIỜ NGHỈ 5 PHÚT</p>
-            <h2>☕ Quán cà phê Cà Chua</h2>
-            <p>Chọn 1 hoạt động vui bên dưới. Nghe tiếng Cà Chua gọi thì quay lại bàn nhé!</p>
+            <p class="eyebrow">MÀN 4 · GÓC GIẢI LAO</p>
+            <h2>☕ Góc giải lao cùng Cà Chua</h2>
+            <p>Thư giãn nhẹ nhàng để mắt và tay hết mỏi. Nghe Cà Chua gọi thì quay lại bàn nhé!</p>
           </div>
           <div class="break-clock-badge">
             <span id="breakPhaseBadge" class="eyebrow">ĐỒNG HỒ NGHỈ</span>
             <strong id="breakClockDisplay">05:00</strong>
             <button id="startBreakNowBtn" class="button button-quiet button-small hidden" type="button">☕ Nghỉ 5 phút ngay</button>
           </div>
+        </div>
+
+        <div id="finishTodayBreakWrap" class="finish-today-banner hidden">
+          <div>
+            <strong>🌟 Con đã xong hết bài bắt buộc hôm nay rồi!</strong>
+            <span>Mở Thời khóa biểu &amp; Soạn sách cho ngày mai nhé.</span>
+          </div>
+          <button id="finishTodayBreakBtn" class="button button-primary" type="button">🌙 Kết thúc buổi học hôm nay</button>
         </div>
 
         <section id="breakRecallCard" class="card break-recall-card" aria-live="polite">
@@ -205,10 +342,10 @@
               <span id="breakRecallBadge" class="count-pill">Chưa hết giờ</span>
             </div>
           </div>
-          <p id="breakRecallMessage" class="muted">Trước khi hết 5 phút nghỉ, Cà Chua sẽ gọi 3 lần để con quay lại bàn học.</p>
+          <p id="breakRecallMessage" class="muted">Trước khi hết giờ nghỉ, Cà Chua sẽ gọi 3 lần để con quay lại bàn học.</p>
           <div class="break-recall-actions">
             <button id="confirmReturnBtn" class="button button-primary hidden" type="button">✓ Con đã quay lại bàn học!</button>
-            <button id="breakToTimerBtn" class="button button-quiet button-small" type="button">⏱ Xem đồng hồ Bước 4</button>
+            <button id="breakToTimerBtn" class="button button-quiet button-small" type="button">⏱ Xem đồng hồ Học hành hăng say</button>
           </div>
           <div id="parentAlertBox" class="parent-alert-box hidden" role="alert">
             <strong>📣 Đã gọi 3 lần — Đã báo bố mẹ!</strong>
@@ -224,38 +361,38 @@
         <section class="card break-activities-card" aria-labelledby="breakActivitiesTitle">
           <div class="section-heading">
             <div>
-              <p class="eyebrow">CHỌN 1 TRÒ VUI 5 PHÚT</p>
-              <h3 id="breakActivitiesTitle">Con muốn chơi gì cùng Cà Chua?</h3>
+              <p class="eyebrow">CHỌN HOẠT ĐỘNG GIẢI LAO</p>
+              <h3 id="breakActivitiesTitle">Con muốn thư giãn thế nào cùng Cà Chua?</h3>
             </div>
-            <span class="count-pill">3 trò vui</span>
+            <span class="count-pill">3 góc vui</span>
           </div>
           <div class="break-activity-buttons" role="group" aria-label="3 hoạt động giờ nghỉ">
-            <button class="break-choice-btn active" type="button" data-break-activity="eye">
-              <span class="break-choice-icon" aria-hidden="true">👁️</span>
-              <strong>1. Luyện mắt vui</strong>
-              <small>Chớp mắt &amp; nhìn theo chấm cam</small>
-            </button>
-            <button class="break-choice-btn" type="button" data-break-activity="exercise">
+            <button class="break-choice-btn active" type="button" data-break-activity="exercise">
               <span class="break-choice-icon" aria-hidden="true">🤸</span>
-              <strong>2. Tập thể dục</strong>
-              <small>Vươn vai &amp; nhún nhảy theo nhạc</small>
+              <strong>1. Tập thể dục (1.5 phút)</strong>
+              <small>Video Cà Chua tập + nhạc vui &amp; lời hô</small>
+            </button>
+            <button class="break-choice-btn" type="button" data-break-activity="eye">
+              <span class="break-choice-icon" aria-hidden="true">👁️</span>
+              <strong>2. Luyện mắt đỡ mỏi</strong>
+              <small>Chớp mắt &amp; nhìn theo chấm cam</small>
             </button>
             <button class="break-choice-btn" type="button" data-break-activity="challenge">
               <span class="break-choice-icon" aria-hidden="true">🎁</span>
-              <strong>3. Thử thách bí mật</strong>
-              <small>Rút thẻ vui, đọc sách hoặc đi bộ</small>
+              <strong>3. Thử thách bí mật &amp; Tự do</strong>
+              <small>Câu đố cười vui &amp; nghỉ ngơi lành mạnh</small>
             </button>
           </div>
           <div id="breakActivityStage" class="break-activity-stage"></div>
         </section>
       </section>
 
-      <section id="journalPanel" class="tab-panel hidden" aria-label="Nhật ký hôm nay cùng Cà Chua">
+      <section id="journalPanel" class="tab-panel hidden" aria-label="5. Nhật ký kì diệu">
         <div class="journal-intro">
           <div>
-            <p class="eyebrow">BƯỚC 6 · NHẬT KÝ HÔM NAY</p>
-            <h2>🎤 Phỏng vấn cùng Cà Chua</h2>
-            <p>Chọn hình cảm xúc rồi chạm câu gợi ý hoặc viết vài chữ cho Cà Chua nhé!</p>
+            <p class="eyebrow">MÀN 5 · NHẬT KÝ KÌ DIỆU</p>
+            <h2>🎤 Phóng viên Cà Chua phỏng vấn con!</h2>
+            <p>Cà Chua cầm micro mời con nói kể hoặc viết về cảm xúc và việc học hôm nay nhé!</p>
           </div>
           <div id="journalHeroTomato" class="journal-hero-tomato" aria-hidden="true"></div>
         </div>
@@ -263,12 +400,12 @@
         <div id="journalGateAlert" class="priority-alert" role="status"></div>
 
         <section id="journalInterviewCard" class="card journal-interview-card" aria-labelledby="journalQuestionTitle">
-          <div class="journal-reporter">
-            <div id="journalReporterAvatar" class="journal-reporter-avatar" aria-hidden="true">🍅🎤</div>
+          <div class="journal-reporter journal-reporter-stage">
+            <div id="journalReporterAvatar" class="journal-reporter-avatar" aria-hidden="true"></div>
             <div class="journal-speech-bubble">
-              <p class="eyebrow">CÀ CHUA HỎI CON NÈ</p>
-              <h3 id="journalQuestionTitle">Hôm nay con thấy thế nào khi làm bài?</h3>
-              <p class="muted">1️⃣ Chạm chọn mặt cảm xúc · 2️⃣ Chạm gợi ý hoặc tự viết bên dưới!</p>
+              <p class="eyebrow">PHÓNG VIÊN CÀ CHUA ĐƯA MIC CHO CON NÈ 🎙️</p>
+              <h3 id="journalQuestionTitle">Hôm nay của con thế nào? Chọn 1 trong 4 câu hỏi để kể hoặc viết nhé!</h3>
+              <p class="muted">Con có thể chạm micro <strong>🎤 Nói kể</strong> để Cà Chua chép lời, hoặc gõ vài dòng tâm sự bên dưới.</p>
             </div>
           </div>
 
@@ -277,25 +414,34 @@
             <div id="journalMoodList" class="journal-mood-list" role="group" aria-label="Chọn cảm xúc hôm nay"></div>
           </div>
 
+          <div class="journal-questions-section">
+            <span class="field-label">2️⃣ Chạm vào câu hỏi của Phóng viên Cà Chua (cảm xúc &amp; học tập):</span>
+            <div id="journalQuestionsGrid" class="journal-questions-grid" role="group" aria-label="4 câu hỏi gợi ý về cảm xúc và học tập"></div>
+          </div>
+
           <div class="journal-write-box" id="journalWriteBox">
-            <label class="field-label" for="journalInput">2️⃣ Chạm câu gợi ý nhanh hoặc tự viết:</label>
+            <div class="journal-input-head">
+              <label class="field-label" for="journalInput">3️⃣ Nói kể qua micro hoặc viết lời của con:</label>
+              <button id="journalMicBtn" class="button button-quiet button-small journal-mic-btn" type="button" aria-pressed="false">🎤 Nói kể với Cà Chua</button>
+            </div>
+            <p id="journalMicStatus" class="small-note journal-mic-status" role="status"></p>
             <div id="journalQuickReplies" class="journal-quick-replies" role="group" aria-label="Câu gợi ý nhanh"></div>
-            <textarea id="journalInput" rows="4" maxlength="1000" placeholder="Ví dụ: Hôm nay con tự làm xong bài và thấy rất vui!"></textarea>
+            <textarea id="journalInput" rows="4" maxlength="1000" placeholder="Ví dụ: Hôm nay con vui vì làm xong bài Toán. Ngày mai con muốn tiếp tục cố gắng!"></textarea>
             <div class="journal-write-footer">
               <span id="journalCharCount" class="small-note">0/1000 chữ</span>
-              <button id="saveJournalBtn" class="button button-primary" type="button">💾 Gửi cho Cà Chua &amp; Nhận thưởng →</button>
+              <button id="saveJournalBtn" class="button button-primary" type="button">💾 Gửi cho Phóng viên Cà Chua &amp; Mở Góc khen thưởng →</button>
             </div>
           </div>
 
           <div id="journalTomatoReply" class="journal-reply-box hidden" role="status"></div>
-          <div id="journalNextRewardWrap" class="hidden"><button id="goRewardFromJournal" class="button button-primary" type="button">🏆 Mở Màn hình Khen thưởng →</button></div>
+          <div id="journalNextRewardWrap" class="hidden"><button id="goRewardFromJournal" class="button button-primary" type="button">🏆 Mở 6. Góc khen thưởng →</button></div>
         </section>
 
         <section class="card" aria-labelledby="journalHistoryTitle">
           <div class="section-heading">
             <div>
               <p class="eyebrow">NHẬT KÝ ĐÃ LƯU</p>
-              <h3 id="journalHistoryTitle">📖 Sổ tay cảm xúc của con</h3>
+              <h3 id="journalHistoryTitle">📖 Sổ tay Nhật ký kì diệu</h3>
             </div>
             <span id="journalHistoryCount" class="count-pill">0 trang</span>
           </div>
@@ -303,10 +449,10 @@
         </section>
       </section>
 
-      <section id="rewardPanel" class="tab-panel hidden" aria-label="Khen thưởng sau khi hoàn thành nhật ký">
+      <section id="rewardPanel" class="tab-panel hidden" aria-label="6. Góc khen thưởng">
         <div class="reward-hero-intro">
           <div>
-            <p class="eyebrow">BƯỚC 7 · NHẬN THƯỞNG</p>
+            <p class="eyebrow">MÀN 6 · GÓC KHEN THƯỞNG</p>
             <h2>🏆 Hoan hô! Chọn quà cùng Cà Chua</h2>
             <p>Chạm 1 trong 2 thẻ to bên dưới để nhận điểm hoặc quay quà may mắn từ bố mẹ!</p>
           </div>
@@ -362,7 +508,7 @@
             <h2>🤝 Quà thưởng gia đình</h2>
             <p>Bố mẹ và con cùng chọn trước danh sách quà cho Vòng quay may mắn nhé!</p>
           </div>
-          <button id="backToRewardFromAgreement" class="button button-quiet" type="button">← Quay lại Nhận quà</button>
+          <button id="backToRewardFromAgreement" class="button button-quiet" type="button">← Quay lại Góc khen thưởng</button>
         </div>
 
         <div id="agreementStatusBanner" class="priority-alert" role="status"></div>
@@ -377,7 +523,7 @@
           <div class="form-grid">
             <div class="field field-wide">
               <label for="agreementRulesInput">Thỏa thuận chung của gia đình</label>
-              <textarea id="agreementRulesInput" rows="3" maxlength="500" placeholder="Ví dụ: Con tự xem 7 nguồn, hoàn thành bài hôm nay và viết nhật ký thật lòng sẽ được chọn Điểm Cà Chua hoặc Quay quà may mắn."></textarea>
+              <textarea id="agreementRulesInput" rows="3" maxlength="500" placeholder="Ví dụ: Con tự xem các nguồn, hoàn thành bài hôm nay và viết nhật ký thật lòng sẽ được chọn Điểm Cà Chua hoặc Quay quà may mắn."></textarea>
             </div>
             <div class="field field-wide">
               <label for="agreementDeliveryInput">Thời điểm bố mẹ trao quà</label>
@@ -429,14 +575,14 @@
         <section class="card"><div class="section-heading"><h2>👑 Mốc thưởng 5 ngày</h2></div><div id="milestoneChoices"></div></section>
       </section>
 
-      <section id="parentPanel" class="tab-panel hidden" aria-label="Mẹ xem nhanh">
-        <div class="parent-intro"><div><p class="eyebrow">GÓC PHỤ HUYNH</p><h2>💛 Bố mẹ xem nhanh</h2><p>Xem nhanh bài con đã làm xong, bài còn lại và trao thưởng cho con.</p></div><span aria-hidden="true">♡</span></div>
+      <section id="parentPanel" class="tab-panel hidden" aria-label="7. Dành cho bố mẹ">
+        <div class="parent-intro"><div><p class="eyebrow">MÀN 7 · DÀNH CHO BỐ MẸ</p><h2>💛 Dành cho bố mẹ</h2><p>Quản lý hồ sơ các bé, chỉnh thời gian học, xem tiến độ và trao thưởng cho con.</p></div><span aria-hidden="true">♡</span></div>
         <section class="card parent-profiles-card" aria-labelledby="parentProfilesTitle">
           <div class="section-heading">
             <div><p class="eyebrow">NHIỀU BÉ DÙNG CHUNG MÁY</p><h3 id="parentProfilesTitle">👨‍👩‍👧‍👦 Quản lý hồ sơ các bé</h3></div>
             <button id="parentAddProfileBtn" class="button button-primary button-small" type="button">＋ Thêm bé</button>
           </div>
-          <p class="muted">Mỗi bé có bài tập, sao, xu, tủ đồ và nhật ký riêng, không trộn lẫn với nhau.</p>
+          <p class="muted">Mỗi bé có bài tập, sao, xu, tủ đồ, thời khóa biểu và nhật ký riêng, không trộn lẫn với nhau.</p>
           <div id="parentProfilesList" class="parent-profiles-list"></div>
         </section>
         <section class="card parent-child-settings-card" aria-labelledby="parentChildSettingsTitle">
@@ -470,14 +616,14 @@
           <section class="card" aria-labelledby="parentEffortTitle"><div class="section-heading"><h3 id="parentEffortTitle">Điều con đã cố gắng</h3></div><div id="effortFacts" class="effort-facts"></div><label for="effortInput" class="field-label">Con muốn kể thêm điều gì?</label><textarea id="effortInput" rows="3" maxlength="300" placeholder="Hôm nay con đã cố gắng ở..."></textarea><button id="saveEffort" class="button button-quiet" type="button">Lưu lời của con</button></section>
         </div>
         <section class="card" aria-labelledby="parentDoneTitle"><div class="section-heading"><h3 id="parentDoneTitle">Bài con đã làm xong trong kế hoạch</h3><span id="parentDoneCount" class="count-pill"></span></div><div id="parentDone"></div></section>
-        <section class="card" aria-labelledby="parentRewardTitle"><div class="section-heading"><h3 id="parentRewardTitle">💌 Con nhờ mẹ thưởng</h3></div><p class="muted">Mẹ xem bài con đã làm và quyết định phần thưởng theo thỏa thuận của gia đình.</p><div id="parentRewardRequests"></div></section>
+        <section class="card" aria-labelledby="parentRewardTitle"><div class="section-heading"><h3 id="parentRewardTitle">💌 Con nhờ bố mẹ thưởng</h3></div><p class="muted">Bố mẹ xem bài con đã làm và quyết định phần thưởng theo thỏa thuận của gia đình.</p><div id="parentRewardRequests"></div></section>
         <section class="card reward-card" aria-labelledby="rewardTitle"><div class="section-heading"><div><p class="eyebrow">CÙNG THỐNG NHẤT TRƯỚC</p><h3 id="rewardTitle">Thỏa thuận khen thưởng của gia đình</h3></div><button id="openAgreementFromParent" class="button button-quiet button-small" type="button">🤝 Mở màn hình bàn bạc &amp; chọn quà quay</button></div><p class="muted">Bố mẹ và con cùng ghi việc cần làm, cách xác nhận và phần thưởng nếu gia đình muốn dùng. Ứng dụng không tự quyết định phần thưởng.</p><label class="field-label" for="rewardRules">Thỏa thuận</label><textarea id="rewardRules" rows="3" maxlength="500" placeholder="Ví dụ: Việc cần làm là... Cách xác nhận là... Phần thưởng là..."></textarea><button id="saveReward" class="button button-quiet" type="button">Lưu thỏa thuận</button></section>
         <section class="card" aria-labelledby="gmailTitle"><div class="section-heading"><div><p class="eyebrow">DÀNH CHO BỐ MẸ</p><h3 id="gmailTitle">Kết nối Gmail để nhận tin thưởng</h3></div></div><p class="muted">Bố mẹ tự đăng nhập Google và cho phép Porodomo gửi một email về chính Gmail đó khi gia đình chọn phần thưởng qua email. App không lưu mật khẩu hoặc mã đăng nhập.</p><p id="gmailStatus" class="inline-message" role="status"></p><button id="gmailConnect" class="button button-quiet" type="button">Kết nối Gmail của bố mẹ</button><button id="gmailDisconnect" class="button button-text hidden" type="button">Ngắt kết nối</button></section>
         <section class="card" aria-labelledby="parentAlertTitle">
           <div class="section-heading">
             <div><p class="eyebrow">NHẮC NHỞ KHI QUÁ GIỜ NGHỈ</p><h3 id="parentAlertTitle">Cách thông báo cho bố mẹ khi con chưa quay lại sau 3 lần gọi</h3></div>
           </div>
-          <p class="muted">Nếu hết 5 phút nghỉ và Cà Chua gọi 3 lần mà con chưa bấm quay lại bàn học, ứng dụng có thể báo cho bố mẹ bằng nhiều cách phù hợp với hoàn cảnh gia đình:</p>
+          <p class="muted">Nếu hết giờ nghỉ và Cà Chua gọi 3 lần mà con chưa bấm quay lại bàn học, ứng dụng có thể báo cho bố mẹ bằng nhiều cách phù hợp với hoàn cảnh gia đình:</p>
           <ul class="parent-list">
             <li><strong>Bố mẹ ở nhà (cùng nhà / khác phòng):</strong> Bật chuông báo &amp; giọng nói trên máy kèm thông báo trình duyệt.</li>
             <li><strong>Bố mẹ đi làm / ở xa:</strong> Tự động gửi tin về Telegram Bot hoặc Webhook gia đình, hoặc bấm chép nhanh mẫu tin nhắn gửi Zalo / gửi qua Gmail đã kết nối.</li>
@@ -509,8 +655,85 @@
       </section>
     </main>
 
-    <footer class="site-footer"><span>Porodomo · Bản thử nghiệm của nhóm học sinh lớp 4</span><span>Dữ liệu lưu trên trình duyệt của thiết bị này.</span><button id="loadDemo" type="button" class="footer-link">Thử với bài mẫu</button></footer>
+    <footer class="site-footer"><span>Porodomo · Góc học tập tự lập cùng Cà Chua</span><span>Dữ liệu lưu riêng từng bé trên thiết bị này.</span><button id="loadDemo" type="button" class="footer-link">Thử với bài mẫu</button></footer>
   </div>
+
+  <!-- Modal Chuẩn bị riêng cho từng môn/bài khi nhấn Học ngay thôi -->
+  <dialog id="taskPrepDialog" class="book-dialog task-prep-dialog" aria-labelledby="taskPrepTitle">
+    <div class="book-reader">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">CHUẨN BỊ ĐÚNG MÔN ĐANG CHỌN</p>
+          <h2 id="taskPrepTitle">🎒 Sẵn sàng xuất phát!</h2>
+        </div>
+        <button id="closeTaskPrep" class="icon-button" type="button" aria-label="Đóng bảng chuẩn bị">×</button>
+      </div>
+      <p id="taskPrepTaskName" class="task-prep-target"></p>
+      <div id="taskPrepAlert" class="priority-alert" role="status"></div>
+
+      <section class="task-prep-section">
+        <div class="section-heading">
+          <h3>✨ Việc cá nhân trước khi ngồi bàn</h3>
+          <span id="taskPrepBasicCount" class="count-pill">0/0</span>
+        </div>
+        <div id="taskPrepBasicList" class="prep-visual-grid"></div>
+      </section>
+
+      <section id="taskPrepMatSection" class="task-prep-section">
+        <div class="section-heading">
+          <h3 id="taskPrepMatTitle">📚 Sách vở &amp; đồ dùng môn học</h3>
+          <span id="taskPrepMatCount" class="count-pill">0/0</span>
+        </div>
+        <div id="taskPrepMatList" class="prep-visual-grid"></div>
+      </section>
+
+      <div class="dialog-actions task-prep-actions">
+        <button id="cancelTaskPrep" class="button button-quiet" type="button">← Quay lại Chặng bay</button>
+        <button id="taskPrepStartBtn" class="button button-primary" type="button" disabled>🚀 Xuất phát học ngay!</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal Kết thúc buổi học hôm nay: Thời khóa biểu + Soạn sách + Lời nhắc của cô ngày mai -->
+  <dialog id="timetableDialog" class="book-dialog timetable-dialog" aria-labelledby="timetableDialogTitle">
+    <div class="book-reader">
+      <div class="dialog-heading">
+        <div>
+          <p id="timetableTomorrowBadge" class="eyebrow">SOẠN SÁCH NGÀY MAI</p>
+          <h2 id="timetableDialogTitle">📅 Thời khóa biểu &amp; Soạn sách ngày mai</h2>
+        </div>
+        <button id="closeTimetableDialog" class="icon-button" type="button" aria-label="Đóng thời khóa biểu">×</button>
+      </div>
+      <p class="muted">Con kiểm tra các môn ngày mai, tích từng sách vở bỏ vào cặp và đọc lời nhắc của cô nhé!</p>
+
+      <div id="timetableDayTabs" class="timetable-day-tabs" role="tablist" aria-label="Chọn thứ trong tuần"></div>
+
+      <section class="timetable-card-box">
+        <div class="section-heading">
+          <h3 id="timetableDayHeading">📚 Các môn học</h3>
+          <span id="timetablePackedCount" class="count-pill">0/0 đã soạn</span>
+        </div>
+        <div id="timetableSubjectsList" class="timetable-subjects-list"></div>
+        <div class="timetable-add-row">
+          <input id="newTimetableSubject" type="text" maxlength="40" placeholder="Thêm môn (ví dụ: Toán, Mỹ thuật, Thể dục...)">
+          <button id="addTimetableSubjectBtn" class="button button-quiet button-small" type="button">＋ Thêm môn</button>
+        </div>
+      </section>
+
+      <section class="timetable-card-box">
+        <div class="section-heading">
+          <h3>💌 Lời nhắc của cô &amp; dặn dò cho ngày mai</h3>
+        </div>
+        <div id="timetableTomorrowTasksHint" class="timetable-tasks-hint"></div>
+        <textarea id="teacherTomorrowNote" rows="3" maxlength="500" placeholder="Ví dụ: Cô dặn ngày mai mang áo đồng phục, thước kẻ và phiếu bài Toán..."></textarea>
+      </section>
+
+      <div class="dialog-actions">
+        <button id="timetableCloseQuiet" class="button button-quiet" type="button">Đóng lại</button>
+        <button id="saveTimetablePrepBtn" class="button button-primary" type="button">🌙 Xong hết! Chúc con ngủ ngon</button>
+      </div>
+    </div>
+  </dialog>
 
   <dialog id="taskDialog" class="task-dialog" aria-labelledby="dialogTitle"><form id="taskForm" novalidate><div class="dialog-heading"><div><p class="eyebrow">THÊM BÀI TẬP</p><h2 id="dialogTitle">📝 Ghi bài mới</h2></div><button id="closeDialog" class="icon-button" type="button" aria-label="Đóng">×</button></div><p id="taskDialogHint" class="muted">Ghi tên bài và ngày cần xong nhé.</p><div id="taskImageReview" class="capture-image-preview hidden"><p class="small-note">📷 Ảnh con đã thêm:</p><div id="taskReviewImages" class="review-images-grid"></div></div><div class="form-grid"><div class="field field-wide"><label for="taskTitle">Tên bài <span class="required">*</span></label><input id="taskTitle" name="title" type="text" maxlength="120" required placeholder="Ví dụ: Làm bài Toán trang 12"></div><div class="field"><label for="taskSource">Nơi cô giao bài <span class="required">*</span></label><select id="taskSource" name="source" required></select></div><div class="field"><label for="taskType">Loại việc</label><select id="taskType" name="type"><option value="homework">Bài cần nộp</option><option value="prepare">Chuẩn bị đồ</option><option value="review">Ôn tập / học thuộc</option><option value="activity">Hoạt động</option></select></div><div class="field"><label for="taskRequired">Mức độ</label><select id="taskRequired" name="required"><option value="yes">🔥 Bắt buộc</option><option value="no">⭐ Khuyến khích</option></select></div><div class="field"><label for="taskSubject">Môn học</label><input id="taskSubject" name="subject" type="text" maxlength="50" placeholder="Ví dụ: Toán, Tiếng Anh"></div><div class="field"><label for="taskDue">Cần xong ngày</label><input id="taskDue" name="due" type="date"></div><div class="field"><label for="taskDueTime">Giờ nộp (nếu có)</label><input id="taskDueTime" name="dueTime" type="time"></div><div class="field"><label for="taskPlan">Ngày con làm</label><input id="taskPlan" name="plan" type="date"></div><div class="field field-wide"><label for="taskMaterials">Đồ dùng cần lấy</label><input id="taskMaterials" name="materials" type="text" maxlength="240" placeholder="Ví dụ: giấy nháp, bút, thước, sách Toán"></div><div class="field field-wide"><label for="taskUrl">Link bài (nếu có)</label><input id="taskUrl" name="url" type="url" maxlength="500" placeholder="https://..."></div><div class="field field-wide"><label for="taskNote">Ghi chú thêm</label><textarea id="taskNote" name="note" rows="2" maxlength="300" placeholder="Dặn dò thêm (nếu có)"></textarea></div></div><p id="formError" class="form-error" role="alert"></p><div class="dialog-actions"><button id="cancelDialog" class="button button-quiet" type="button">Để sau</button><button class="button button-primary" type="submit">💾 Lưu bài</button></div></form></dialog>
   <dialog id="bookDialog" class="book-dialog" aria-labelledby="bookTitle"><div class="book-reader"><div class="dialog-heading"><div><p id="bookTrait" class="eyebrow"></p><h2 id="bookTitle"></h2></div><button id="closeBook" class="icon-button" type="button" aria-label="Đóng sách">×</button></div><div class="book-speak-bar little-kid-only"><button id="bookSpeakBtn" class="button button-quiet button-small" type="button">🔊 Nghe đọc trang truyện</button></div><div id="bookPage" class="book-page"></div><p id="bookPageCount" class="small-note"></p><div id="bookReflection" class="book-reflection hidden"></div><div class="book-actions"><button id="bookPrev" class="button button-quiet" type="button">← Trang trước</button><button id="bookNext" class="button button-primary" type="button">Trang sau →</button><button id="bookDone" class="button button-primary hidden" type="button">✓ Con đọc xong rồi!</button></div></div></dialog>
@@ -641,7 +864,7 @@
   </dialog>
   <dialog id="evidenceDialog" class="book-dialog" aria-labelledby="evidenceTitle"><div class="book-reader"><div class="dialog-heading"><h2 id="evidenceTitle">Nội dung cô giao</h2><button id="closeEvidence" class="icon-button" type="button" aria-label="Đóng nội dung">×</button></div><p id="evidenceText" class="evidence-text"></p><div id="evidenceImages" class="evidence-images-grid hidden"></div></div></dialog>
   <dialog id="reviewDialog" class="capture-dialog" aria-labelledby="reviewTitle"><div class="capture-screen"><div class="dialog-heading"><div><p class="eyebrow">KIỂM TRA LẠI</p><h2 id="reviewTitle">Bài tập từ nguồn</h2></div><button id="closeReview" class="icon-button" type="button" aria-label="Đóng danh sách">×</button></div><p id="reviewHint" class="muted"></p><div id="reviewImages" class="review-images-grid hidden"></div><div id="reviewList" class="review-list"></div><button id="reviewAdd" class="button button-quiet button-small" type="button">＋ Thêm bài</button><p id="reviewError" class="form-error" role="alert"></p><div class="dialog-actions"><button id="reviewBack" class="button button-quiet" type="button">← Quay lại</button><button id="reviewSave" class="button button-primary" type="button">✓ Lưu vào danh sách</button></div></div></dialog>
-  <dialog id="taskRewardDialog" class="book-dialog" aria-labelledby="taskRewardTitle"><div class="book-reader"><div class="dialog-heading"><div><p class="eyebrow">HOAN HÔ! XONG BÀI RỒI!</p><h2 id="taskRewardTitle">🎁 Chọn thưởng ngay nhé</h2></div><button id="closeTaskReward" class="icon-button" type="button" aria-label="Đóng phần thưởng">×</button></div><p id="taskRewardName" class="muted"></p><p id="taskAdvice" class="task-advice" role="status"></p><div class="task-reward-choices"><button id="chooseAppReward" class="button button-primary" type="button">⭐ Nhận 1 ngôi sao</button><button id="chooseMomReward" class="button button-quiet" type="button">💌 Nhờ bố mẹ thưởng</button></div><p class="small-note">Nếu nhờ bố mẹ, lời nhắn sẽ hiện trong mục “Bố mẹ xem”.</p></div></dialog>
+  <dialog id="taskRewardDialog" class="book-dialog" aria-labelledby="taskRewardTitle"><div class="book-reader"><div class="dialog-heading"><div><p class="eyebrow">HOAN HÔ! XONG BÀI RỒI!</p><h2 id="taskRewardTitle">🎁 Chọn thưởng ngay nhé</h2></div><button id="closeTaskReward" class="icon-button" type="button" aria-label="Đóng phần thưởng">×</button></div><p id="taskRewardName" class="muted"></p><p id="taskAdvice" class="task-advice" role="status"></p><div class="task-reward-choices"><button id="chooseAppReward" class="button button-primary" type="button">⭐ Nhận 1 ngôi sao</button><button id="chooseMomReward" class="button button-quiet" type="button">💌 Nhờ bố mẹ thưởng</button></div><p class="small-note">Nếu nhờ bố mẹ, lời nhắn sẽ hiện trong mục “7. Dành cho bố mẹ”.</p></div></dialog>
   <dialog id="profileFormDialog" class="book-dialog profile-form-dialog" aria-labelledby="profileFormTitle">
     <form id="profileForm" class="book-reader" novalidate>
       <div class="dialog-heading">
@@ -709,12 +932,6 @@
       </div>
     </div>
   </dialog>
-  <aside id="tomatoCompanion" class="tomato-companion hidden" aria-live="polite">
-    <div id="tomatoCompanionBubble" class="tomato-companion-bubble">Mình đi tìm bài nhé.</div>
-    <button id="tomatoCompanionBtn" class="tomato-companion-actor" type="button" aria-label="Cà chua đồng hành">
-      <span id="tomatoCompanionFace" class="tomato-companion-face" aria-hidden="true"></span>
-    </button>
-  </aside>
   <div id="confettiLayer" class="confetti-layer" aria-hidden="true"></div>
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 </body>
