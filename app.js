@@ -1,6 +1,27 @@
-/* Porodomo — bài học lưu trên thiết bị; Gmail chỉ kết nối khi bố mẹ chọn. */
+/* Porodomo — bài học lưu riêng từng bé trên thiết bị; Gmail chỉ kết nối khi bố mẹ chọn. */
 const STORAGE_KEY = 'porodomo-stempetition-v1';
 const LEGACY_STORAGE_KEY = 'toi-nay-stempetition-v1';
+const PROFILES_KEY = 'porodomo-profiles-v1';
+const ACTIVE_PROFILE_KEY = 'porodomo-active-profile';
+const PROFILE_STATE_PREFIX = 'porodomo-v1-profile-';
+const PROFILE_AVATARS = [
+  ['🐱', 'Mèo con'],
+  ['🐶', 'Cún con'],
+  ['🐰', 'Thỏ trắng'],
+  ['🐼', 'Gấu trúc'],
+  ['🦊', 'Cáo nhỏ'],
+  ['🐸', 'Ếch xanh'],
+  ['🦁', 'Sư tử'],
+  ['🐥', 'Gà con']
+];
+const PROFILE_COLORS = [
+  { id: 'green', label: 'Xanh lá', accent: '#1f755d', dark: '#155442', soft: '#e8f4ec', border: '#b8dac4' },
+  { id: 'sky', label: 'Xanh biển', accent: '#1f6fa8', dark: '#154e78', soft: '#e8f3fb', border: '#b4d6ef' },
+  { id: 'coral', label: 'Cam đào', accent: '#c95a38', dark: '#983d21', soft: '#fdf0ea', border: '#f0c4b2' },
+  { id: 'berry', label: 'Hồng dâu', accent: '#b84878', dark: '#883056', soft: '#fcecf3', border: '#eabbd0' },
+  { id: 'amber', label: 'Vàng nắng', accent: '#b57816', dark: '#825409', soft: '#fdf6e4', border: '#edd59c' },
+  { id: 'violet', label: 'Tím mộng mơ', accent: '#6d4db3', dark: '#4d3385', soft: '#f2edfc', border: '#cfc0ef' }
+];
 const FOCUS_MS = 25 * 60 * 1000;
 const BREAK_MS = 5 * 60 * 1000;
 const GOAL_MS = 90 * 60 * 1000;
@@ -168,64 +189,168 @@ function defaultFamilyAgreement() {
 }
 
 function freshState() { return { tasks: [], daily: { date: todayISO(), sources: [], sourceStatus: {}, materials: [], prepBasics: [], effort: '', parentAlerts: [], journal: { mood: '', entry: '', updatedAt: null }, rewardOutcome: null, praisedMilestones: [], studyStartedAt: null, finishedAt: null }, rewards: { days: [], coins: 0, outfit: 'plain', items: [], claimed: [] }, tomatoPoints: 0, praiseCounters: { sources_complete: 0, first_task: 0, focus_25m: 0, return_on_time: 0, all_done_before_2130: 0 }, familyAgreement: defaultFamilyAgreement(), libraryRead: [], journals: [], rewardRules: '', parentNotify: { telegramToken: '', telegramChatId: '', webhookUrl: '' }, musicEnabled: true, musicVolume: 70, timer: { phase: 'idle', endAt: null, breakEndedAt: null, taskId: null, remainingMs: 0, resumePhase: null, focusStartedAt: null, recallCount: 0, lastRecallAt: null, parentNotifiedAt: null } }; }
-function loadState() {
+function normalizeState(data) {
+  if (!data || typeof data !== 'object') return freshState();
+  const base = freshState();
+  base.tasks = Array.isArray(data.tasks) ? data.tasks.filter((t) => t && typeof t.id === 'string' && typeof t.title === 'string') : [];
+  base.rewardRules = typeof data.rewardRules === 'string' ? data.rewardRules : '';
+  base.tomatoPoints = Math.max(0, Number(data.tomatoPoints) || 0);
+  if (data.praiseCounters && typeof data.praiseCounters === 'object') {
+    Object.keys(base.praiseCounters).forEach((key) => {
+      base.praiseCounters[key] = Math.max(0, Number(data.praiseCounters[key]) || 0);
+    });
+  }
+  if (data.familyAgreement && typeof data.familyAgreement === 'object') {
+    const ag = data.familyAgreement;
+    const prizes = Array.isArray(ag.prizes) ? ag.prizes.map((p) => String(p || '').trim()).filter(Boolean).slice(0, 10) : [];
+    base.familyAgreement = {
+      rules: typeof ag.rules === 'string' && ag.rules.trim() ? ag.rules : (base.rewardRules || base.familyAgreement.rules),
+      deliveryNote: typeof ag.deliveryNote === 'string' ? ag.deliveryNote : base.familyAgreement.deliveryNote,
+      parentName: typeof ag.parentName === 'string' ? ag.parentName : '',
+      childName: typeof ag.childName === 'string' ? ag.childName : '',
+      agreedAt: typeof ag.agreedAt === 'string' ? ag.agreedAt : null,
+      prizes: prizes.length >= 2 ? prizes : [...DEFAULT_FAMILY_PRIZES]
+    };
+  } else if (base.rewardRules) {
+    base.familyAgreement.rules = base.rewardRules;
+  }
+  base.journals = Array.isArray(data.journals) ? data.journals.filter((item) => item && typeof item.date === 'string' && typeof item.entry === 'string') : [];
+  if (data.parentNotify && typeof data.parentNotify === 'object') {
+    base.parentNotify = {
+      telegramToken: typeof data.parentNotify.telegramToken === 'string' ? data.parentNotify.telegramToken : '',
+      telegramChatId: typeof data.parentNotify.telegramChatId === 'string' ? data.parentNotify.telegramChatId : '',
+      webhookUrl: typeof data.parentNotify.webhookUrl === 'string' ? data.parentNotify.webhookUrl : ''
+    };
+  }
+  base.musicEnabled = data.musicEnabled !== false;
+  base.musicVolume = Number.isFinite(Number(data.musicVolume)) ? Math.max(0, Math.min(100, Number(data.musicVolume))) : 70;
+  base.libraryRead = Array.isArray(data.libraryRead) ? [...new Set(data.libraryRead.filter((id) => BOOKS.some((book) => book.id === id)))] : [];
+  if (data.rewards && typeof data.rewards === 'object') base.rewards = { days: Array.isArray(data.rewards.days) ? [...new Set(data.rewards.days.filter(validDate))] : [], coins: Math.max(0, Number(data.rewards.coins) || 0), outfit: OUTFITS[data.rewards.outfit] ? data.rewards.outfit : 'plain', items: Array.isArray(data.rewards.items) ? data.rewards.items.filter((x) => x === 'crown') : [], claimed: Array.isArray(data.rewards.claimed) ? data.rewards.claimed.filter((x) => Number.isInteger(x) && x > 0) : [] };
+  if (data.daily?.date === todayISO()) {
+    base.daily = { ...base.daily, ...data.daily, sources: Array.isArray(data.daily.sources) ? data.daily.sources : [], sourceStatus: data.daily.sourceStatus && typeof data.daily.sourceStatus === 'object' ? data.daily.sourceStatus : {}, materials: Array.isArray(data.daily.materials) ? data.daily.materials : [], prepBasics: Array.isArray(data.daily.prepBasics) ? data.daily.prepBasics : [], parentAlerts: Array.isArray(data.daily.parentAlerts) ? data.daily.parentAlerts : [], journal: data.daily.journal && typeof data.daily.journal === 'object' ? { mood: String(data.daily.journal.mood || ''), entry: String(data.daily.journal.entry || ''), updatedAt: data.daily.journal.updatedAt || null } : { mood: '', entry: '', updatedAt: null }, rewardOutcome: data.daily.rewardOutcome && typeof data.daily.rewardOutcome === 'object' ? data.daily.rewardOutcome : null, praisedMilestones: Array.isArray(data.daily.praisedMilestones) ? data.daily.praisedMilestones : [] };
+    if (base.daily.sources.includes('zaloExtra') || base.daily.sources.includes('english')) base.daily.sources.push('extraEnglish');
+    CHECK_SOURCES.forEach(([id]) => { if (!['has', 'none', 'off', 'seen'].includes(base.daily.sourceStatus[id]) && base.daily.sources.includes(id)) base.daily.sourceStatus[id] = 'seen'; });
+    base.daily.sources = CHECK_SOURCES.filter(([id]) => ['has', 'none', 'off', 'seen'].includes(base.daily.sourceStatus[id])).map(([id]) => id);
+  }
+  if (data.timer && typeof data.timer === 'object') {
+    base.timer = { ...base.timer, ...data.timer };
+    if (base.timer.phase === 'focus' && !('focusStartedAt' in data.timer) && Number.isFinite(base.timer.endAt)) base.timer.focusStartedAt = base.timer.endAt - FOCUS_MS;
+  }
+  return base;
+}
+function profileStateKey(profileId) {
+  return `${PROFILE_STATE_PREFIX}${profileId}`;
+}
+function profileColorMeta(colorId) {
+  return PROFILE_COLORS.find((item) => item.id === colorId) || PROFILE_COLORS[0];
+}
+function normalizeProfile(raw, index = 0) {
+  if (!raw || typeof raw !== 'object') return null;
+  const id = String(raw.id || '').trim();
+  const name = String(raw.name || '').trim();
+  if (!id || !name) return null;
+  const grade = Math.min(5, Math.max(1, Math.round(Number(raw.grade) || 4)));
+  const avatar = PROFILE_AVATARS.some(([emoji]) => emoji === raw.avatar) ? raw.avatar : PROFILE_AVATARS[index % PROFILE_AVATARS.length][0];
+  const color = PROFILE_COLORS.some((c) => c.id === raw.color) ? raw.color : PROFILE_COLORS[index % PROFILE_COLORS.length].id;
+  return { id, name: name.slice(0, 40), grade, avatar, color, createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString() };
+}
+function readProfilesList() {
   try {
-    const current = localStorage.getItem(STORAGE_KEY);
-    const legacy = current ? null : localStorage.getItem(LEGACY_STORAGE_KEY);
-    const raw = current || legacy;
+    const raw = localStorage.getItem(PROFILES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((item, idx) => normalizeProfile(item, idx)).filter(Boolean);
+  } catch { return []; }
+}
+function saveProfilesList(list) {
+  try {
+    localStorage.setItem(PROFILES_KEY, JSON.stringify(list));
+    return true;
+  } catch {
+    return false;
+  }
+}
+function loadProfileState(profileId) {
+  if (!profileId) return freshState();
+  try {
+    const raw = localStorage.getItem(profileStateKey(profileId));
     if (!raw) return freshState();
-    const data = JSON.parse(raw);
-    if (!data || !Array.isArray(data.tasks)) return freshState();
-    const base = freshState();
-    base.tasks = data.tasks.filter((t) => t && typeof t.id === 'string' && typeof t.title === 'string');
-    base.rewardRules = typeof data.rewardRules === 'string' ? data.rewardRules : '';
-    base.tomatoPoints = Math.max(0, Number(data.tomatoPoints) || 0);
-    if (data.praiseCounters && typeof data.praiseCounters === 'object') {
-      Object.keys(base.praiseCounters).forEach((key) => {
-        base.praiseCounters[key] = Math.max(0, Number(data.praiseCounters[key]) || 0);
-      });
-    }
-    if (data.familyAgreement && typeof data.familyAgreement === 'object') {
-      const ag = data.familyAgreement;
-      const prizes = Array.isArray(ag.prizes) ? ag.prizes.map((p) => String(p || '').trim()).filter(Boolean).slice(0, 10) : [];
-      base.familyAgreement = {
-        rules: typeof ag.rules === 'string' && ag.rules.trim() ? ag.rules : (base.rewardRules || base.familyAgreement.rules),
-        deliveryNote: typeof ag.deliveryNote === 'string' ? ag.deliveryNote : base.familyAgreement.deliveryNote,
-        parentName: typeof ag.parentName === 'string' ? ag.parentName : '',
-        childName: typeof ag.childName === 'string' ? ag.childName : '',
-        agreedAt: typeof ag.agreedAt === 'string' ? ag.agreedAt : null,
-        prizes: prizes.length >= 2 ? prizes : [...DEFAULT_FAMILY_PRIZES]
-      };
-    } else if (base.rewardRules) {
-      base.familyAgreement.rules = base.rewardRules;
-    }
-    base.journals = Array.isArray(data.journals) ? data.journals.filter((item) => item && typeof item.date === 'string' && typeof item.entry === 'string') : [];
-    if (data.parentNotify && typeof data.parentNotify === 'object') {
-      base.parentNotify = {
-        telegramToken: typeof data.parentNotify.telegramToken === 'string' ? data.parentNotify.telegramToken : '',
-        telegramChatId: typeof data.parentNotify.telegramChatId === 'string' ? data.parentNotify.telegramChatId : '',
-        webhookUrl: typeof data.parentNotify.webhookUrl === 'string' ? data.parentNotify.webhookUrl : ''
-      };
-    }
-    base.musicEnabled = data.musicEnabled !== false;
-    base.musicVolume = Number.isFinite(Number(data.musicVolume)) ? Math.max(0, Math.min(100, Number(data.musicVolume))) : 70;
-    base.libraryRead = Array.isArray(data.libraryRead) ? [...new Set(data.libraryRead.filter((id) => BOOKS.some((book) => book.id === id)))] : [];
-    if (data.rewards && typeof data.rewards === 'object') base.rewards = { days: Array.isArray(data.rewards.days) ? [...new Set(data.rewards.days.filter(validDate))] : [], coins: Math.max(0, Number(data.rewards.coins) || 0), outfit: OUTFITS[data.rewards.outfit] ? data.rewards.outfit : 'plain', items: Array.isArray(data.rewards.items) ? data.rewards.items.filter((x) => x === 'crown') : [], claimed: Array.isArray(data.rewards.claimed) ? data.rewards.claimed.filter((x) => Number.isInteger(x) && x > 0) : [] };
-    if (data.daily?.date === todayISO()) {
-      base.daily = { ...base.daily, ...data.daily, sources: Array.isArray(data.daily.sources) ? data.daily.sources : [], sourceStatus: data.daily.sourceStatus && typeof data.daily.sourceStatus === 'object' ? data.daily.sourceStatus : {}, materials: Array.isArray(data.daily.materials) ? data.daily.materials : [], prepBasics: Array.isArray(data.daily.prepBasics) ? data.daily.prepBasics : [], parentAlerts: Array.isArray(data.daily.parentAlerts) ? data.daily.parentAlerts : [], journal: data.daily.journal && typeof data.daily.journal === 'object' ? { mood: String(data.daily.journal.mood || ''), entry: String(data.daily.journal.entry || ''), updatedAt: data.daily.journal.updatedAt || null } : { mood: '', entry: '', updatedAt: null }, rewardOutcome: data.daily.rewardOutcome && typeof data.daily.rewardOutcome === 'object' ? data.daily.rewardOutcome : null, praisedMilestones: Array.isArray(data.daily.praisedMilestones) ? data.daily.praisedMilestones : [] };
-      if (base.daily.sources.includes('zaloExtra') || base.daily.sources.includes('english')) base.daily.sources.push('extraEnglish');
-      CHECK_SOURCES.forEach(([id]) => { if (!['has', 'none', 'off', 'seen'].includes(base.daily.sourceStatus[id]) && base.daily.sources.includes(id)) base.daily.sourceStatus[id] = 'seen'; });
-      base.daily.sources = CHECK_SOURCES.filter(([id]) => ['has', 'none', 'off', 'seen'].includes(base.daily.sourceStatus[id])).map(([id]) => id);
-    }
-    if (data.timer && typeof data.timer === 'object') {
-      base.timer = { ...base.timer, ...data.timer };
-      if (base.timer.phase === 'focus' && !('focusStartedAt' in data.timer) && Number.isFinite(base.timer.endAt)) base.timer.focusStartedAt = base.timer.endAt - FOCUS_MS;
-    }
-    if (legacy) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(base)); } catch { /* Dữ liệu cũ vẫn còn. */ } }
-    return base;
+    return normalizeState(JSON.parse(raw));
   } catch { return freshState(); }
 }
-let state = loadState();
+function saveProfileState(profileId, profileState) {
+  if (!profileId) return false;
+  localStorage.setItem(profileStateKey(profileId), JSON.stringify(profileState));
+  return true;
+}
+function activeProfile() {
+  return profiles.find((p) => p.id === activeProfileId) || null;
+}
+function readProfileSnapshot(profileId) {
+  if (profileId === activeProfileId && state) return state;
+  return loadProfileState(profileId);
+}
+function applyProfileTheme(profile) {
+  const palette = profileColorMeta(profile?.color);
+  const root = document.documentElement;
+  if (root?.style) {
+    root.style.setProperty('--green', palette.accent);
+    root.style.setProperty('--green-dark', palette.dark);
+    root.style.setProperty('--profile-soft', palette.soft);
+  }
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) themeMeta.setAttribute('content', palette.soft);
+}
+function bootstrapProfiles() {
+  let list = readProfilesList();
+  let activeId = null;
+  let renameId = null;
+  if (list.length === 0) {
+    try {
+      const legacyRaw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacyRaw) {
+        const parsedLegacy = JSON.parse(legacyRaw);
+        if (parsedLegacy && typeof parsedLegacy === 'object') {
+          const migratedState = normalizeState(parsedLegacy);
+          const migratedProfile = {
+            id: 'be-1',
+            name: 'Bé 1',
+            grade: 4,
+            avatar: '🐱',
+            color: 'green',
+            createdAt: new Date().toISOString()
+          };
+          saveProfileState(migratedProfile.id, migratedState);
+          list = [migratedProfile];
+          saveProfilesList(list);
+          localStorage.setItem(ACTIVE_PROFILE_KEY, migratedProfile.id);
+          activeId = migratedProfile.id;
+          renameId = migratedProfile.id;
+          /* Giữ nguyên STORAGE_KEY (porodomo-stempetition-v1) làm bản sao lưu. */
+        }
+      }
+    } catch { /* Không đọc được dữ liệu cũ thì bỏ qua để tạo hồ sơ mới sạch sẽ. */ }
+  }
+  if (list.length > 0 && !activeId) {
+    const savedActive = localStorage.getItem(ACTIVE_PROFILE_KEY);
+    activeId = list.some((p) => p.id === savedActive) ? savedActive : list[0].id;
+    try { localStorage.setItem(ACTIVE_PROFILE_KEY, activeId); } catch { /* Bỏ qua lỗi ghi bộ nhớ tạm. */ }
+  }
+  return {
+    profiles: list,
+    activeProfileId: activeId,
+    pendingMigrationRenameId: renameId,
+    state: activeId ? loadProfileState(activeId) : freshState()
+  };
+}
+const _boot = bootstrapProfiles();
+let profiles = _boot.profiles;
+let activeProfileId = _boot.activeProfileId;
+let pendingMigrationRenameId = _boot.pendingMigrationRenameId;
+let state = _boot.state;
+applyProfileTheme(activeProfile());
+
 let editingId = null;
 let currentTab = 'summary';
 let currentFilter = 'open';
@@ -263,6 +388,11 @@ let wheelSpinning = false;
 let heroTomatoIndex = 0;
 let companionOverride = null;
 let companionTimer = null;
+let pickerAllowCancel = false;
+let profileFormState = { mode: 'create', profileId: null, grade: 4, avatar: '🐱', color: 'green', fromPicker: false };
+let pendingSwitchTargetId = null;
+let deleteTargetProfileId = null;
+let deleteConfirmStep = 1;
 
 const HERO_TOMATO_LINES = [
   ['smile', 'Cố lên nào bạn ơi, mình làm từng chút một là xong hết!'],
@@ -475,7 +605,8 @@ function renderCompanion() {
   const face = $('#tomatoCompanionFace');
   if (!wrap || !bubble || !face) return;
   const greetingOpen = !$('#greetingOverlay')?.classList.contains('hidden');
-  wrap.classList.toggle('hidden', greetingOpen);
+  const pickerOpen = !$('#profilePickerOverlay')?.classList.contains('hidden');
+  wrap.classList.toggle('hidden', greetingOpen || pickerOpen);
   const active = companionOverride || stepCompanionDefault();
   bubble.textContent = active.text;
   bubble.classList.toggle('is-alert', active.kind === 'alert' || active.mood === 'surprised');
@@ -622,27 +753,45 @@ function setCaptureReading(reading, label = '✨ Cà Chua AI đang đọc & tác
   $('#captureSkipRead').classList.toggle('hidden', !showSkip);
 }
 
-function speakGreeting(manual = false) {
+function speakVietnamese(text, manual = false) {
   const synth = window.speechSynthesis;
   const Utterance = window.SpeechSynthesisUtterance;
-  if (!synth || !Utterance) { if (manual) toast('Trình duyệt này chưa đọc lời chào được. Con vẫn thấy lời chào trên màn hình nhé.'); return; }
+  if (!synth || !Utterance) { if (manual) toast('Trình duyệt này chưa đọc được giọng nói.'); return; }
   try {
     synth.cancel();
-    const message = new Utterance('Hi, cùng học nào!');
+    const message = new Utterance(text);
     message.lang = 'vi-VN';
     message.rate = 1;
     message.pitch = 1.15;
     const vietnameseVoice = (synth.getVoices?.() || []).find((voice) => voice.lang?.toLowerCase().startsWith('vi'));
     if (vietnameseVoice) message.voice = vietnameseVoice;
     synth.speak(message);
-  } catch { if (manual) toast('Không phát được tiếng nói. Con có thể đọc lời chào trên màn hình nhé.'); }
+  } catch { if (manual) toast('Không phát được tiếng nói. Con có thể đọc trên màn hình nhé.'); }
+}
+function speakGreeting(manual = false) {
+  speakVietnamese('Hi, cùng học nào!', manual);
 }
 function closeGreeting() {
   clearTimeout(greetingVoiceTimer);
   const overlay = $('#greetingOverlay');
   if (overlay.classList.contains('hidden') || overlay.classList.contains('is-leaving')) return;
   overlay.classList.add('is-leaving');
-  setTimeout(() => { overlay.classList.add('hidden'); document.body.classList.remove('greeting-active'); renderCompanion(); $('#addTaskTop').focus(); }, 300);
+  setTimeout(() => {
+    overlay.classList.add('hidden');
+    document.body.classList.remove('greeting-active');
+    renderCompanion();
+    if (profiles.length === 0 || profiles.length > 1) {
+      openProfilePicker({ allowCancel: false });
+      return;
+    }
+    if (pendingMigrationRenameId) {
+      const targetId = pendingMigrationRenameId;
+      pendingMigrationRenameId = null;
+      openProfileForm('migrate-rename', targetId);
+      return;
+    }
+    $('#addTaskTop').focus();
+  }, 300);
 }
 function showGreeting() {
   const overlay = $('#greetingOverlay');
@@ -654,8 +803,367 @@ function showGreeting() {
   greetingVoiceTimer = setTimeout(() => speakGreeting(false), 1150);
 }
 
+function renderHeaderProfile() {
+  const profile = activeProfile();
+  const palette = profileColorMeta(profile?.color);
+  const avatarEl = $('#headerProfileAvatar');
+  const nameEl = $('#headerProfileName');
+  const subEl = $('#headerProfileSub');
+  if (avatarEl) {
+    avatarEl.textContent = profile ? profile.avatar : '🍅';
+    avatarEl.style.borderColor = palette.accent;
+    avatarEl.style.background = palette.soft;
+  }
+  if (nameEl) nameEl.textContent = profile ? profile.name : 'Chọn bé';
+  if (subEl) subEl.textContent = profile ? `Lớp ${profile.grade} · Đổi bé ▾` : 'Chạm để thêm bé ▾';
+}
+function renderProfilePicker(allowCancel = pickerAllowCancel) {
+  const grid = $('#profilePickerGrid');
+  if (!grid) return;
+  mountTomato($('#profilePickerTomato'), 'smile');
+  const tiles = profiles.map((p) => {
+    const palette = profileColorMeta(p.color);
+    const isActive = p.id === activeProfileId;
+    return `<button class="profile-pick-tile ${isActive ? 'is-active' : ''}" type="button" data-pick-profile="${esc(p.id)}" style="--tile-accent:${palette.accent};--tile-bg:${palette.soft};--tile-border:${palette.border}">
+      <span class="profile-pick-avatar" aria-hidden="true">${esc(p.avatar)}</span>
+      <span class="profile-pick-name">${esc(p.name)}</span>
+      <span class="profile-pick-grade">Lớp ${p.grade}${isActive ? ' · Đang học' : ''}</span>
+    </button>`;
+  }).join('');
+  const addTile = `<button class="profile-pick-tile profile-pick-add" type="button" id="profilePickerAddBtn">
+    <span class="profile-pick-add-ico" aria-hidden="true">＋</span>
+    <span class="profile-pick-name">Thêm bé</span>
+    <span class="profile-pick-grade">Tạo góc học riêng</span>
+  </button>`;
+  grid.innerHTML = tiles + addTile;
+  const cancelBtn = $('#profilePickerCancel');
+  if (cancelBtn) cancelBtn.classList.toggle('hidden', !allowCancel || profiles.length === 0);
+}
+function openProfilePicker({ allowCancel = false } = {}) {
+  pickerAllowCancel = Boolean(allowCancel);
+  renderProfilePicker(pickerAllowCancel);
+  $('#profilePickerOverlay').classList.remove('hidden');
+  document.body.classList.add('greeting-active');
+  renderCompanion();
+  const firstTile = $('#profilePickerGrid button');
+  firstTile?.focus();
+}
+function closeProfilePicker() {
+  const overlay = $('#profilePickerOverlay');
+  if (!overlay || overlay.classList.contains('hidden')) return;
+  overlay.classList.add('hidden');
+  document.body.classList.remove('greeting-active');
+  renderCompanion();
+}
+function closeAllOpenDialogs() {
+  ['taskDialog', 'bookDialog', 'sourceDetailDialog', 'captureDialog', 'reviewDialog', 'taskRewardDialog', 'evidenceDialog', 'profileFormDialog', 'switchConfirmDialog', 'deleteProfileDialog'].forEach((id) => {
+    const dlg = $(`#${id}`);
+    if (dlg?.open) dlg.close();
+  });
+}
+function stopFocusMusicImmediate() {
+  if (musicHandle) {
+    clearInterval(musicHandle);
+    musicHandle = null;
+  }
+  musicMode = null;
+}
+function resetTransientSessionState() {
+  captureAbortController?.abort();
+  captureAbortController = null;
+  try { captureRecognition?.stop(); } catch { /* Bỏ qua lỗi dừng micro. */ }
+  captureRecognition = null;
+  setCaptureReading(false);
+  clearTimeout(companionTimer);
+  companionOverride = null;
+  editingId = null;
+  currentSourceGroupId = null;
+  captureDraft = null;
+  reviewDraft = null;
+  rewardTaskId = null;
+  currentBookId = null;
+  currentBookPage = 0;
+  currentPrepSubject = 'all';
+  currentFilter = 'open';
+  breakWarningForEndAt = null;
+  wheelRotation = 0;
+  wheelSpinning = false;
+  stageMountedOnce = false;
+  stopFocusMusicImmediate();
+}
+function pauseActiveTimerForCurrentChild() {
+  const t = state.timer;
+  if (!['focus', 'break'].includes(t.phase) || !t.endAt) return false;
+  settleFocusTime();
+  t.remainingMs = Math.max(0, t.endAt - Date.now());
+  t.resumePhase = t.phase;
+  t.phase = 'paused';
+  t.endAt = null;
+  stopFocusMusicImmediate();
+  persist();
+  return true;
+}
+function performProfileSwitch(targetId, { pauseTimer = false } = {}) {
+  const target = profiles.find((p) => p.id === targetId);
+  if (!target) return;
+  const oldProfile = activeProfile();
+  let pausedOld = false;
+  if (pauseTimer && oldProfile && oldProfile.id !== targetId) {
+    pausedOld = pauseActiveTimerForCurrentChild();
+  } else if (oldProfile && oldProfile.id !== targetId) {
+    persist();
+  }
+  closeAllOpenDialogs();
+  resetTransientSessionState();
+  activeProfileId = target.id;
+  try { localStorage.setItem(ACTIVE_PROFILE_KEY, target.id); } catch { /* Bỏ qua lỗi ghi bộ nhớ tạm. */ }
+  state = loadProfileState(target.id);
+  applyProfileTheme(target);
+  advanceTimer(false);
+  ensureToday();
+  closeProfilePicker();
+  setTab('summary');
+  render();
+  if (pausedOld && oldProfile) {
+    toast(`⏸ Đã tạm dừng đồng hồ của ${oldProfile.name} và chuyển sang ${target.name}!`);
+  } else {
+    toast(`👋 Xin chào ${target.name} (Lớp ${target.grade})! Cùng học vui nhé!`);
+  }
+}
+function requestSwitchProfile(targetId, { speak = false } = {}) {
+  const target = profiles.find((p) => p.id === targetId);
+  if (!target) return;
+  if (speak) speakVietnamese(`Chào ${target.name}!`);
+  if (target.id === activeProfileId) {
+    closeProfilePicker();
+    render();
+    return;
+  }
+  const t = state.timer || {};
+  if (activeProfile() && ['focus', 'break'].includes(t.phase) && t.endAt) {
+    pendingSwitchTargetId = target.id;
+    const oldName = activeProfile().name;
+    const phaseLabel = t.phase === 'break' ? 'giờ nghỉ' : 'học bài';
+    const leftText = timeText(t.endAt - Date.now());
+    $('#switchConfirmText').textContent = `Đồng hồ ${phaseLabel} của ${oldName} vẫn còn ${leftText}. Porodomo sẽ tạm dừng và lưu lại thời gian của ${oldName} trước khi chuyển sang ${target.name} nhé?`;
+    $('#switchConfirmDialog').showModal();
+    $('#switchConfirmOk').focus();
+    return;
+  }
+  performProfileSwitch(target.id, { pauseTimer: false });
+}
+function renderProfileFormChoices() {
+  const gradesEl = $('#profileGradeChoices');
+  const avatarsEl = $('#profileAvatarChoices');
+  const colorsEl = $('#profileColorChoices');
+  if (gradesEl) {
+    gradesEl.innerHTML = [1, 2, 3, 4, 5].map((g) => `<button class="profile-grade-btn ${profileFormState.grade === g ? 'selected' : ''}" type="button" data-profile-grade="${g}" aria-pressed="${profileFormState.grade === g}">Lớp ${g}</button>`).join('');
+  }
+  if (avatarsEl) {
+    avatarsEl.innerHTML = PROFILE_AVATARS.map(([emoji, label]) => `<button class="profile-avatar-btn ${profileFormState.avatar === emoji ? 'selected' : ''}" type="button" data-profile-avatar="${esc(emoji)}" aria-pressed="${profileFormState.avatar === emoji}"><span>${esc(emoji)}</span><small>${esc(label)}</small></button>`).join('');
+  }
+  if (colorsEl) {
+    colorsEl.innerHTML = PROFILE_COLORS.map((c) => `<button class="profile-color-btn ${profileFormState.color === c.id ? 'selected' : ''}" type="button" data-profile-color="${c.id}" style="--swatch-color:${c.accent}" aria-pressed="${profileFormState.color === c.id}"><span class="profile-color-swatch" aria-hidden="true"></span><span>${esc(c.label)}</span></button>`).join('');
+  }
+}
+function openProfileForm(mode = 'create', profileId = null, { fromPicker = false } = {}) {
+  const existing = profileId ? profiles.find((p) => p.id === profileId) : null;
+  const usedCount = profiles.length;
+  profileFormState = {
+    mode,
+    profileId: existing?.id || null,
+    grade: existing ? existing.grade : (usedCount === 0 ? 4 : 1),
+    avatar: existing ? existing.avatar : PROFILE_AVATARS[usedCount % PROFILE_AVATARS.length][0],
+    color: existing ? existing.color : PROFILE_COLORS[usedCount % PROFILE_COLORS.length].id,
+    fromPicker
+  };
+  $('#profileFormError').textContent = '';
+  if (mode === 'migrate-rename' && existing) {
+    $('#profileFormEyebrow').textContent = 'CHÀO MỪNG QUAY LẠI';
+    $('#profileFormTitle').textContent = '👋 Đặt tên cho hồ sơ của bé';
+    $('#profileFormHint').textContent = 'Porodomo đã giữ nguyên toàn bộ bài tập, sao, xu và nhật ký cũ vào hồ sơ “Bé 1”. Con tên là gì để đổi tên nhé? (Bản sao lưu cũ vẫn được giữ an toàn.)';
+    $('#profileNameInput').value = existing.name === 'Bé 1' ? '' : existing.name;
+    $('#profileFormCancel').textContent = 'Giữ tên “Bé 1”';
+    $('#profileFormSubmit').textContent = '💾 Lưu tên bé';
+  } else if (mode === 'edit' && existing) {
+    $('#profileFormEyebrow').textContent = 'SỬA HỒ SƠ BÉ';
+    $('#profileFormTitle').textContent = `✏️ Sửa hồ sơ ${existing.name}`;
+    $('#profileFormHint').textContent = 'Đổi tên gọi, lớp học, con vật đại diện hoặc màu yêu thích của bé.';
+    $('#profileNameInput').value = existing.name;
+    $('#profileFormCancel').textContent = 'Để sau';
+    $('#profileFormSubmit').textContent = '💾 Lưu thay đổi';
+  } else {
+    $('#profileFormEyebrow').textContent = 'HỒ SƠ BÉ MỚI';
+    $('#profileFormTitle').textContent = '＋ Thêm bé mới';
+    $('#profileFormHint').textContent = 'Mỗi bé có bài tập, sao, xu, tủ đồ và nhật ký riêng hoàn toàn.';
+    $('#profileNameInput').value = '';
+    $('#profileFormCancel').textContent = 'Để sau';
+    $('#profileFormSubmit').textContent = '✨ Tạo hồ sơ bé';
+  }
+  renderProfileFormChoices();
+  $('#profileFormDialog').showModal();
+  $('#profileNameInput').focus();
+}
+function saveProfileForm(event) {
+  event.preventDefault();
+  const name = $('#profileNameInput').value.trim().slice(0, 40);
+  if (!name) {
+    $('#profileFormError').textContent = 'Con hoặc bố mẹ nhập tên bé trước nhé.';
+    $('#profileNameInput').focus();
+    return;
+  }
+  if (profileFormState.mode === 'edit' || profileFormState.mode === 'migrate-rename') {
+    const idx = profiles.findIndex((p) => p.id === profileFormState.profileId);
+    if (idx < 0) return;
+    profiles[idx] = {
+      ...profiles[idx],
+      name,
+      grade: profileFormState.grade,
+      avatar: profileFormState.avatar,
+      color: profileFormState.color
+    };
+    if (!saveProfilesList(profiles)) {
+      $('#profileFormError').textContent = 'Chưa lưu được hồ sơ trên thiết bị này.';
+      return;
+    }
+    if (profiles[idx].id === activeProfileId) {
+      applyProfileTheme(profiles[idx]);
+      if (!state.familyAgreement.childName) {
+        state.familyAgreement.childName = name;
+        persist();
+      }
+    }
+    $('#profileFormDialog').close();
+    render();
+    toast(`✅ Đã cập nhật hồ sơ “${name}” (Lớp ${profiles[idx].grade})!`);
+    return;
+  }
+  const newProfile = {
+    id: `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    name,
+    grade: profileFormState.grade,
+    avatar: profileFormState.avatar,
+    color: profileFormState.color,
+    createdAt: new Date().toISOString()
+  };
+  const nextState = freshState();
+  nextState.familyAgreement.childName = name;
+  try {
+    saveProfileState(newProfile.id, nextState);
+    profiles.push(newProfile);
+    saveProfilesList(profiles);
+  } catch {
+    profiles = profiles.filter((p) => p.id !== newProfile.id);
+    $('#profileFormError').textContent = 'Chưa lưu được hồ sơ mới. Hãy kiểm tra bộ nhớ trình duyệt.';
+    return;
+  }
+  $('#profileFormDialog').close();
+  speakVietnamese(`Chào ${newProfile.name}!`);
+  const shouldAutoSwitch = profileFormState.fromPicker || profiles.length === 1 || !activeProfileId;
+  if (shouldAutoSwitch) {
+    requestSwitchProfile(newProfile.id, { speak: false });
+  } else {
+    render();
+    toast(`🎉 Đã thêm hồ sơ “${newProfile.name}” (Lớp ${newProfile.grade})!`);
+  }
+}
+function openDeleteProfileDialog(profileId) {
+  if (profiles.length <= 1) {
+    toast('Cần giữ lại ít nhất 1 hồ sơ bé trên thiết bị nhé.', { mood: 'surprised' });
+    return;
+  }
+  const target = profiles.find((p) => p.id === profileId);
+  if (!target) return;
+  deleteTargetProfileId = target.id;
+  deleteConfirmStep = 1;
+  renderDeleteProfileDialog(target);
+  $('#deleteProfileDialog').showModal();
+  $('#deleteProfileCancel').focus();
+}
+function renderDeleteProfileDialog(target) {
+  if (deleteConfirmStep === 1) {
+    $('#deleteProfileStepBadge').textContent = 'XÁC NHẬN LẦN 1/2';
+    $('#deleteProfileTitle').textContent = '🗑️ Xóa hồ sơ bé?';
+    $('#deleteProfileText').textContent = `Bạn muốn xóa hồ sơ “${target.name}” (Lớp ${target.grade})? Toàn bộ bài tập, sao, xu, tủ đồ và nhật ký riêng của bé này sẽ bị xóa.`;
+    $('#deleteProfileConfirm').textContent = 'Tiếp tục xóa (1/2) →';
+  } else {
+    $('#deleteProfileStepBadge').textContent = 'XÁC NHẬN LẦN 2/2 · KHÔNG THỂ HOÀN TÁC';
+    $('#deleteProfileTitle').textContent = '⚠️ Chắc chắn xóa vĩnh viễn?';
+    $('#deleteProfileText').textContent = `Bấm nút đỏ lần thứ 2 để xóa hẳn hồ sơ “${target.name}” và dữ liệu của bé khỏi trình duyệt này nhé.`;
+    $('#deleteProfileConfirm').textContent = '🗑️ Xóa vĩnh viễn (2/2)';
+  }
+}
+function confirmDeleteProfileStep() {
+  const target = profiles.find((p) => p.id === deleteTargetProfileId);
+  if (!target) {
+    $('#deleteProfileDialog').close();
+    return;
+  }
+  if (deleteConfirmStep === 1) {
+    deleteConfirmStep = 2;
+    renderDeleteProfileDialog(target);
+    return;
+  }
+  if (profiles.length <= 1) {
+    $('#deleteProfileDialog').close();
+    toast('Cần giữ lại ít nhất 1 hồ sơ bé trên thiết bị nhé.', { mood: 'surprised' });
+    return;
+  }
+  const wasActive = target.id === activeProfileId;
+  profiles = profiles.filter((p) => p.id !== target.id);
+  saveProfilesList(profiles);
+  try { localStorage.removeItem(profileStateKey(target.id)); } catch { /* Bỏ qua nếu không xóa được key. */ }
+  $('#deleteProfileDialog').close();
+  deleteTargetProfileId = null;
+  deleteConfirmStep = 1;
+  if (wasActive && profiles.length > 0) {
+    resetTransientSessionState();
+    activeProfileId = profiles[0].id;
+    try { localStorage.setItem(ACTIVE_PROFILE_KEY, activeProfileId); } catch { /* Bỏ qua lỗi ghi bộ nhớ tạm. */ }
+    state = loadProfileState(activeProfileId);
+    applyProfileTheme(activeProfile());
+    advanceTimer(false);
+    ensureToday();
+    setTab('parent');
+  }
+  render();
+  toast(`🗑️ Đã xóa hồ sơ “${target.name}”.`);
+}
+function renderParentProfiles() {
+  const container = $('#parentProfilesList');
+  if (!container) return;
+  if (!profiles.length) {
+    container.innerHTML = '<p class="muted">Chưa có hồ sơ bé nào. Bấm “＋ Thêm bé” ở trên để tạo hồ sơ đầu tiên nhé!</p>';
+    return;
+  }
+  const today = todayISO();
+  container.innerHTML = profiles.map((p) => {
+    const palette = profileColorMeta(p.color);
+    const isActive = p.id === activeProfileId;
+    const snap = readProfileSnapshot(p.id);
+    const openCount = (snap.tasks || []).filter((t) => !t.done).length;
+    const starsToday = (snap.tasks || []).filter((t) => t.done && completedDay(t) === today).length;
+    const coins = snap.rewards?.coins || 0;
+    return `<div class="parent-profile-row ${isActive ? 'is-active' : ''}" style="--row-accent:${palette.accent};--row-soft:${palette.soft}">
+      <div class="parent-profile-info">
+        <span class="parent-profile-emoji" aria-hidden="true">${esc(p.avatar)}</span>
+        <div class="parent-profile-meta">
+          <strong>${esc(p.name)} · Lớp ${p.grade}${isActive ? ' <span class="badge badge-done">Đang học</span>' : ''}</strong>
+          <small>${openCount} bài chưa xong · ${starsToday} ⭐ hôm nay · ${coins} xu Tủ đồ</small>
+        </div>
+      </div>
+      <div class="parent-profile-actions">
+        ${isActive ? '' : `<button class="button button-quiet button-small" type="button" data-profile-action="switch" data-profile-id="${esc(p.id)}">Chuyển sang bé</button>`}
+        <button class="button button-quiet button-small" type="button" data-profile-action="edit" data-profile-id="${esc(p.id)}">✏️ Sửa</button>
+        <button class="button button-text button-small" type="button" data-profile-action="delete" data-profile-id="${esc(p.id)}" ${profiles.length <= 1 ? 'disabled title="Cần giữ ít nhất 1 hồ sơ bé"' : ''}>🗑️ Xóa</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
 function persist() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); $('#storageWarning').classList.add('hidden'); return true; }
+  if (!activeProfileId) return false;
+  try { saveProfileState(activeProfileId, state); $('#storageWarning').classList.add('hidden'); return true; }
   catch { $('#storageWarning').textContent = 'Trình duyệt chưa lưu được dữ liệu. Hãy kiểm tra dung lượng hoặc chế độ duyệt riêng tư trước khi đóng trang.'; $('#storageWarning').classList.remove('hidden'); return false; }
 }
 function ensureToday() {
@@ -1506,6 +2014,7 @@ function renderParent() {
   $('#effortFacts').innerHTML = facts.length ? facts.map((f) => `<div class="fact">✦ ${esc(f)}</div>`).join('') : '<p class="muted">Những bước con tự làm sẽ hiện ở đây. Bố mẹ cũng có thể khen điều con đã cố gắng mà ứng dụng chưa nhìn thấy.</p>';
   if (document.activeElement !== $('#effortInput')) $('#effortInput').value = state.daily.effort || '';
   if (document.activeElement !== $('#rewardRules')) $('#rewardRules').value = state.rewardRules || '';
+  renderParentProfiles();
   renderParentNotifySection();
 }
 function renderParentNotifySection() {
@@ -1754,7 +2263,7 @@ function buildTomatoPraise() {
     headline = `💪 Cà Chua khen con đã hoàn thành ${doneCount}/${totalCount} bài hôm nay!`;
     body = 'Con có thể sang mục “6. Nhật ký” kể thêm cảm xúc cho Cà Chua nghe hoặc chọn phần thưởng hôm nay bên dưới nhé!';
   }
-  const childName = state.familyAgreement?.childName?.trim();
+  const childName = state.familyAgreement?.childName?.trim() || activeProfile()?.name || '';
   if (childName) headline = `${childName} ơi: ${headline}`;
   return { headline, body, doneCount, totalCount, allDone, hasJournal, moodLabel };
 }
@@ -1936,7 +2445,7 @@ function saveFamilyAgreement() {
   render();
   toast('🤝 Cả nhà đã thống nhất & lưu thỏa thuận khen thưởng!');
 }
-function render() { ensureToday(); renderTodayStars(); renderHeroTomato(); renderStats(); renderSources(); renderMaterials(); renderTasks(); renderSummary(); renderPriority(); renderPrep(); renderParent(); renderRewards(); renderLibrary(); renderGmailStatus(); renderTimer(); renderBreakScreen(); renderJournal(); renderRewardScreen(); renderAgreementScreen(); renderCompanion(); }
+function render() { ensureToday(); renderHeaderProfile(); renderTodayStars(); renderHeroTomato(); renderStats(); renderSources(); renderMaterials(); renderTasks(); renderSummary(); renderPriority(); renderPrep(); renderParent(); renderRewards(); renderLibrary(); renderGmailStatus(); renderTimer(); renderBreakScreen(); renderJournal(); renderRewardScreen(); renderAgreementScreen(); renderCompanion(); if (!$('#profilePickerOverlay')?.classList.contains('hidden')) renderProfilePicker(); }
 
 function openTaskDialog(task = null, suggestedSource = 'sheet', draft = null) {
   captureDraft = draft;
@@ -2276,7 +2785,8 @@ function parentAlertChime() {
 }
 function buildParentAlertMessage(timeLabel = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })) {
   const task = state.tasks.find((x) => x.id === state.timer.taskId);
-  return `🍅 Porodomo báo bố mẹ: Lúc ${timeLabel}, Cà Chua đã gọi 3 lần sau giờ nghỉ 5 phút nhưng con chưa bấm quay lại bàn học${task ? ` (bài: ${task.title})` : ''}. Bố mẹ nhắc con quay lại bàn học nhé!`;
+  const childLabel = activeProfile()?.name || 'con';
+  return `🍅 Porodomo báo bố mẹ: Lúc ${timeLabel}, Cà Chua đã gọi 3 lần sau giờ nghỉ 5 phút nhưng ${childLabel} chưa bấm quay lại bàn học${task ? ` (bài: ${task.title})` : ''}. Bố mẹ nhắc ${childLabel} quay lại bàn học nhé!`;
 }
 async function sendParentExternalAlert(message) {
   const cfg = state.parentNotify || {};
@@ -3075,10 +3585,74 @@ function init() {
     unlockAudio();
     bell();
   });
+  $('#profileSwitcherBtn')?.addEventListener('click', () => openProfilePicker({ allowCancel: profiles.length > 0 }));
+  $('#profilePickerCancel')?.addEventListener('click', closeProfilePicker);
+  $('#profilePickerOverlay')?.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && pickerAllowCancel) closeProfilePicker();
+  });
+  $('#profilePickerGrid')?.addEventListener('click', (event) => {
+    const pickBtn = event.target.closest('[data-pick-profile]');
+    if (pickBtn) {
+      requestSwitchProfile(pickBtn.dataset.pickProfile, { speak: true });
+      return;
+    }
+    if (event.target.closest('#profilePickerAddBtn')) {
+      openProfileForm('create', null, { fromPicker: true });
+    }
+  });
+  $('#parentAddProfileBtn')?.addEventListener('click', () => openProfileForm('create', null, { fromPicker: false }));
+  $('#parentProfilesList')?.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-profile-action]');
+    if (!btn) return;
+    const action = btn.dataset.profileAction;
+    const id = btn.dataset.profileId;
+    if (action === 'switch') requestSwitchProfile(id, { speak: true });
+    if (action === 'edit') openProfileForm('edit', id, { fromPicker: false });
+    if (action === 'delete') openDeleteProfileDialog(id);
+  });
+  $('#profileGradeChoices')?.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-profile-grade]');
+    if (!btn) return;
+    profileFormState.grade = Number(btn.dataset.profileGrade);
+    renderProfileFormChoices();
+  });
+  $('#profileAvatarChoices')?.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-profile-avatar]');
+    if (!btn) return;
+    profileFormState.avatar = btn.dataset.profileAvatar;
+    renderProfileFormChoices();
+  });
+  $('#profileColorChoices')?.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-profile-color]');
+    if (!btn) return;
+    profileFormState.color = btn.dataset.profileColor;
+    renderProfileFormChoices();
+  });
+  $('#profileForm')?.addEventListener('submit', saveProfileForm);
+  $('#closeProfileForm')?.addEventListener('click', () => $('#profileFormDialog').close());
+  $('#profileFormCancel')?.addEventListener('click', () => $('#profileFormDialog').close());
+  $('#closeSwitchConfirm')?.addEventListener('click', () => { pendingSwitchTargetId = null; $('#switchConfirmDialog').close(); });
+  $('#switchConfirmCancel')?.addEventListener('click', () => { pendingSwitchTargetId = null; $('#switchConfirmDialog').close(); });
+  $('#switchConfirmDialog')?.addEventListener('cancel', () => { pendingSwitchTargetId = null; });
+  $('#switchConfirmOk')?.addEventListener('click', () => {
+    const targetId = pendingSwitchTargetId;
+    pendingSwitchTargetId = null;
+    $('#switchConfirmDialog').close();
+    if (targetId) performProfileSwitch(targetId, { pauseTimer: true });
+  });
+  $('#closeDeleteProfile')?.addEventListener('click', () => { deleteTargetProfileId = null; deleteConfirmStep = 1; $('#deleteProfileDialog').close(); });
+  $('#deleteProfileCancel')?.addEventListener('click', () => { deleteTargetProfileId = null; deleteConfirmStep = 1; $('#deleteProfileDialog').close(); });
+  $('#deleteProfileDialog')?.addEventListener('cancel', () => { deleteTargetProfileId = null; deleteConfirmStep = 1; });
+  $('#deleteProfileConfirm')?.addEventListener('click', confirmDeleteProfileStep);
   $('#loadDemo').addEventListener('click', loadDemo);
   $('#loadDemoMobile').addEventListener('click', () => { $('#moreMenu').classList.add('hidden'); $('#moreButton').setAttribute('aria-expanded', 'false'); loadDemo(); });
   advanceTimer(false); render();
-  if (state.timer.phase === 'idle') showGreeting();
+  if (state.timer.phase === 'idle' || !activeProfileId) showGreeting();
+  else if (pendingMigrationRenameId) {
+    const targetId = pendingMigrationRenameId;
+    pendingMigrationRenameId = null;
+    openProfileForm('migrate-rename', targetId);
+  }
   setInterval(() => {
     const dayChanged = ensureToday();
     const beforePhase = state.timer.phase;

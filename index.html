@@ -20,9 +20,31 @@
     <div class="greeting-stage"><div id="greetingTomatoSlot" class="greeting-tomato" aria-hidden="true"></div><p id="greetingText" class="greeting-bubble">Chào bạn nhỏ! Cùng Cà Chua học thật vui nhé!</p><div class="greeting-actions"><button id="greetingSpeak" class="button button-quiet" type="button">🔊 Nghe chào</button><button id="greetingEnter" class="button button-primary" type="button">▶ Vào học thôi!</button></div></div>
     <div class="greeting-ground" aria-hidden="true"></div>
   </div>
+  <div id="profilePickerOverlay" class="profile-picker-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="profilePickerTitle">
+    <div class="profile-picker-card">
+      <div class="profile-picker-head">
+        <div id="profilePickerTomato" class="profile-picker-tomato" aria-hidden="true"></div>
+        <div>
+          <p class="eyebrow">CHỌN BÉ HỌC CÙNG CÀ CHUA</p>
+          <h2 id="profilePickerTitle">Hôm nay ai học nào?</h2>
+          <p class="muted">Chạm vào hình con vật của bé để vào bàn học nhé!</p>
+        </div>
+      </div>
+      <div id="profilePickerGrid" class="profile-picker-grid"></div>
+      <div class="profile-picker-footer">
+        <button id="profilePickerCancel" class="button button-quiet hidden" type="button">← Quay lại học tiếp</button>
+      </div>
+    </div>
+  </div>
   <div class="app-shell">
     <header class="site-header">
-      <div class="brand"><img class="brand-mark" src="logo.svg" alt="Logo quả cà chua Porodomo"><div><strong>Porodomo</strong><small>Học vui cùng Cà Chua</small></div></div>
+      <button id="profileSwitcherBtn" class="brand profile-switcher-btn" type="button" aria-label="Đổi hồ sơ bé đang học">
+        <span id="headerProfileAvatar" class="profile-avatar-badge" aria-hidden="true">🐱</span>
+        <span class="profile-header-text">
+          <strong id="headerProfileName">Bé 1</strong>
+          <small id="headerProfileSub">Lớp 4 · Đổi bé ▾</small>
+        </span>
+      </button>
       <div class="header-actions">
         <div id="todayStarsBadge" class="header-stars-pill" aria-live="polite" title="Số sao con đạt được hôm nay">
           <span class="header-star-icon" aria-hidden="true">⭐</span>
@@ -408,6 +430,14 @@
 
       <section id="parentPanel" class="tab-panel hidden" aria-label="Mẹ xem nhanh">
         <div class="parent-intro"><div><p class="eyebrow">GÓC PHỤ HUYNH</p><h2>💛 Bố mẹ xem nhanh</h2><p>Xem nhanh bài con đã làm xong, bài còn lại và trao thưởng cho con.</p></div><span aria-hidden="true">♡</span></div>
+        <section class="card parent-profiles-card" aria-labelledby="parentProfilesTitle">
+          <div class="section-heading">
+            <div><p class="eyebrow">NHIỀU BÉ DÙNG CHUNG MÁY</p><h3 id="parentProfilesTitle">👨‍👩‍👧‍👦 Quản lý hồ sơ các bé</h3></div>
+            <button id="parentAddProfileBtn" class="button button-primary button-small" type="button">＋ Thêm bé</button>
+          </div>
+          <p class="muted">Mỗi bé có bài tập, sao, xu, tủ đồ và nhật ký riêng, không trộn lẫn với nhau.</p>
+          <div id="parentProfilesList" class="parent-profiles-list"></div>
+        </section>
         <div id="parentSummary" class="stats"></div>
         <div class="dashboard-grid">
           <section class="card" aria-labelledby="parentOpenTitle"><div class="section-heading"><h3 id="parentOpenTitle">Cần cùng con xem</h3></div><div id="parentOpen"></div></section>
@@ -584,6 +614,73 @@
   <dialog id="evidenceDialog" class="book-dialog" aria-labelledby="evidenceTitle"><div class="book-reader"><div class="dialog-heading"><h2 id="evidenceTitle">Nội dung cô giao</h2><button id="closeEvidence" class="icon-button" type="button" aria-label="Đóng nội dung">×</button></div><p id="evidenceText" class="evidence-text"></p><img id="evidenceImage" class="evidence-image hidden" alt="Ảnh bài tập đã lưu"></div></dialog>
   <dialog id="reviewDialog" class="capture-dialog" aria-labelledby="reviewTitle"><div class="capture-screen"><div class="dialog-heading"><div><p class="eyebrow">KIỂM TRA LẠI</p><h2 id="reviewTitle">Bài tập từ nguồn</h2></div><button id="closeReview" class="icon-button" type="button" aria-label="Đóng danh sách">×</button></div><p id="reviewHint" class="muted"></p><img id="reviewImage" class="review-image hidden" alt="Ảnh bài tập con vừa thêm"><div id="reviewList" class="review-list"></div><button id="reviewAdd" class="button button-quiet button-small" type="button">＋ Thêm bài</button><p id="reviewError" class="form-error" role="alert"></p><div class="dialog-actions"><button id="reviewBack" class="button button-quiet" type="button">← Quay lại</button><button id="reviewSave" class="button button-primary" type="button">✓ Lưu vào danh sách</button></div></div></dialog>
   <dialog id="taskRewardDialog" class="book-dialog" aria-labelledby="taskRewardTitle"><div class="book-reader"><div class="dialog-heading"><div><p class="eyebrow">HOAN HÔ! XONG BÀI RỒI!</p><h2 id="taskRewardTitle">🎁 Chọn thưởng ngay nhé</h2></div><button id="closeTaskReward" class="icon-button" type="button" aria-label="Đóng phần thưởng">×</button></div><p id="taskRewardName" class="muted"></p><p id="taskAdvice" class="task-advice" role="status"></p><div class="task-reward-choices"><button id="chooseAppReward" class="button button-primary" type="button">⭐ Nhận 1 ngôi sao</button><button id="chooseMomReward" class="button button-quiet" type="button">💌 Nhờ bố mẹ thưởng</button></div><p class="small-note">Nếu nhờ bố mẹ, lời nhắn sẽ hiện trong mục “Bố mẹ xem”.</p></div></dialog>
+  <dialog id="profileFormDialog" class="book-dialog profile-form-dialog" aria-labelledby="profileFormTitle">
+    <form id="profileForm" class="book-reader" novalidate>
+      <div class="dialog-heading">
+        <div>
+          <p id="profileFormEyebrow" class="eyebrow">HỒ SƠ BÉ</p>
+          <h2 id="profileFormTitle">＋ Thêm bé mới</h2>
+        </div>
+        <button id="closeProfileForm" class="icon-button" type="button" aria-label="Đóng hồ sơ">×</button>
+      </div>
+      <p id="profileFormHint" class="muted">Nhập tên gọi ở nhà, chọn lớp và con vật yêu thích của bé nhé.</p>
+      <div class="profile-form-stack">
+        <div class="field">
+          <label for="profileNameInput">Tên bé <span class="required">*</span></label>
+          <input id="profileNameInput" type="text" maxlength="40" required placeholder="Ví dụ: Bông, Sóc, Minh Anh...">
+        </div>
+        <div class="field">
+          <span class="field-label">Bé đang học lớp mấy?</span>
+          <div id="profileGradeChoices" class="profile-grade-grid" role="radiogroup" aria-label="Chọn lớp"></div>
+        </div>
+        <div class="field">
+          <span class="field-label">Chọn con vật đại diện</span>
+          <div id="profileAvatarChoices" class="profile-avatar-grid" role="radiogroup" aria-label="Chọn hình con vật"></div>
+        </div>
+        <div class="field">
+          <span class="field-label">Màu yêu thích của bé</span>
+          <div id="profileColorChoices" class="profile-color-grid" role="radiogroup" aria-label="Chọn màu chủ đạo"></div>
+        </div>
+      </div>
+      <p id="profileFormError" class="form-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="profileFormCancel" class="button button-quiet" type="button">Để sau</button>
+        <button id="profileFormSubmit" class="button button-primary" type="submit">💾 Lưu hồ sơ</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="switchConfirmDialog" class="book-dialog" aria-labelledby="switchConfirmTitle">
+    <div class="book-reader">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">ĐỒNG HỒ ĐANG CHẠY</p>
+          <h2 id="switchConfirmTitle">⏸ Tạm dừng đồng hồ để đổi bé?</h2>
+        </div>
+        <button id="closeSwitchConfirm" class="icon-button" type="button" aria-label="Đóng">×</button>
+      </div>
+      <p id="switchConfirmText" class="muted"></p>
+      <div class="dialog-actions">
+        <button id="switchConfirmCancel" class="button button-quiet" type="button">Học tiếp</button>
+        <button id="switchConfirmOk" class="button button-primary" type="button">⏸ Tạm dừng &amp; Đổi bé</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="deleteProfileDialog" class="book-dialog" aria-labelledby="deleteProfileTitle">
+    <div class="book-reader">
+      <div class="dialog-heading">
+        <div>
+          <p id="deleteProfileStepBadge" class="eyebrow">XÁC NHẬN LẦN 1/2</p>
+          <h2 id="deleteProfileTitle">🗑️ Xóa hồ sơ bé?</h2>
+        </div>
+        <button id="closeDeleteProfile" class="icon-button" type="button" aria-label="Đóng">×</button>
+      </div>
+      <p id="deleteProfileText" class="muted"></p>
+      <div class="dialog-actions">
+        <button id="deleteProfileCancel" class="button button-quiet" type="button">Không xóa</button>
+        <button id="deleteProfileConfirm" class="button button-danger" type="button">Tiếp tục xóa (1/2) →</button>
+      </div>
+    </div>
+  </dialog>
   <aside id="tomatoCompanion" class="tomato-companion hidden" aria-live="polite">
     <div id="tomatoCompanionBubble" class="tomato-companion-bubble">Mình đi tìm bài nhé.</div>
     <button id="tomatoCompanionBtn" class="tomato-companion-actor" type="button" aria-label="Cà chua đồng hành">
