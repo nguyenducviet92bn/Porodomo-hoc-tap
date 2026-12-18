@@ -1,4 +1,4 @@
-/* Porodomo — bài học lưu trên thiết bị; Gmail chỉ kết nối khi bố mẹ chọn. */
+/* Pomodoro — bài học lưu trên thiết bị; Gmail chỉ kết nối khi bố mẹ chọn. */
 const STORAGE_KEY = 'porodomo-stempetition-v1';
 const LEGACY_STORAGE_KEY = 'toi-nay-stempetition-v1';
 const FOCUS_MS = 25 * 60 * 1000;
@@ -1400,7 +1400,7 @@ function renderRewards() {
   $('#finishDay').disabled = Boolean(state.daily.finishedAt);
   if (state.daily.finishedAt) $('#finishMessage').textContent = r.days.includes(todayISO()) ? 'Hôm nay con đã nhận 1 xu. Giỏi lắm!' : 'Đã ghi nhận hoàn tất hôm nay. Con có thể nghỉ và chuẩn bị đi ngủ nhé.';
   else if (state.daily.studyStartedAt) $('#finishMessage').textContent = `Buổi học bắt đầu lúc ${new Date(state.daily.studyStartedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}.`;
-  else $('#finishMessage').textContent = 'Khi bắt đầu đồng hồ học, Porodomo sẽ tính 90 phút.';
+  else $('#finishMessage').textContent = 'Khi bắt đầu đồng hồ học, Pomodoro sẽ tính 90 phút.';
   $('#wardrobeHint').textContent = unlocked ? 'Con đã mở khóa tủ đồ! Chọn một món để cà chua mặc khi chạy.' : 'Đạt mục tiêu 90 phút một ngày để mở khóa tủ đồ.';
   const selected = OUTFITS[r.outfit] ? r.outfit : 'plain';
   $('#wardrobePreview').innerHTML = `<div class="dressed-tomato">${tomatoSvg('happy')}<span aria-hidden="true">${OUTFITS[selected][1]}</span></div><strong>${esc(OUTFITS[selected][0])}</strong>`;
@@ -1436,14 +1436,14 @@ function claimItem() {
   persist(); render(); toast('Cà chua đã nhận vương miện vàng!');
 }
 function renderGmailStatus(message) {
-  const configured = Boolean(window.PORODOMO_CONFIG?.googleClientId);
+  const configured = Boolean((window.POMODORO_CONFIG || window.PORODOMO_CONFIG)?.googleClientId);
   $('#gmailStatus').textContent = message || (parentEmail ? `Đã kết nối: ${parentEmail}. Chỉ gửi thư khi chọn phần thưởng qua email.` : configured ? 'Chưa kết nối Gmail.' : 'Cần bố mẹ hoặc giáo viên cài mã Google Client ID theo hướng dẫn trong README.');
   $('#gmailConnect').disabled = !configured;
   $('#gmailConnect').textContent = parentEmail ? 'Đổi tài khoản Gmail' : 'Kết nối Gmail của bố mẹ';
   $('#gmailDisconnect').classList.toggle('hidden', !parentEmail);
 }
 function connectGmail() {
-  const clientId = window.PORODOMO_CONFIG?.googleClientId;
+  const clientId = (window.POMODORO_CONFIG || window.PORODOMO_CONFIG)?.googleClientId;
   if (!clientId) { renderGmailStatus(); return; }
   if (!window.google?.accounts?.oauth2) { renderGmailStatus('Chưa tải được Google. Bố mẹ hãy kiểm tra kết nối mạng rồi thử lại.'); return; }
   gmailClient ||= google.accounts.oauth2.initTokenClient({ client_id: clientId, scope: GMAIL_SCOPE, callback: async (response) => {
@@ -1470,8 +1470,8 @@ async function claimEmail() {
   if (!gmailToken || !parentEmail) { setTab('parent'); toast('Bố mẹ hãy kết nối Gmail trước, rồi con quay lại chọn phần thưởng.'); return; }
   if (!confirm(`Gửi một email từ ${parentEmail} đến chính địa chỉ này để báo con đạt ${milestone * 5} ngày học trong 90 phút?`)) return;
   gmailBusy = true;
-  const body = `Porodomo báo tin vui!\r\n\r\nCon đã có ${milestone * 5} ngày hoàn thành bài học trong 90 phút. Con chọn để bố mẹ tự quyết định một phần thưởng ngoài đời.\r\n\r\nBố mẹ hãy cùng con kiểm tra lại các bài đã làm và thỏa thuận phần thưởng phù hợp nhé.\r\n`;
-  const mime = `To: ${parentEmail}\r\nSubject: Porodomo - 5 ngay hoc trong 90 phut\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n${body}`;
+  const body = `Pomodoro báo tin vui!\r\n\r\nCon đã có ${milestone * 5} ngày hoàn thành bài học trong 90 phút. Con chọn để bố mẹ tự quyết định một phần thưởng ngoài đời.\r\n\r\nBố mẹ hãy cùng con kiểm tra lại các bài đã làm và thỏa thuận phần thưởng phù hợp nhé.\r\n`;
+  const mime = `To: ${parentEmail}\r\nSubject: Pomodoro - 5 ngay hoc trong 90 phut\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n${body}`;
   const bytes = new TextEncoder().encode(mime);
   const raw = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   try {
@@ -1482,7 +1482,7 @@ async function claimEmail() {
   finally { gmailBusy = false; }
 }
 function renderLibrary() {
-  $('#libraryBooks').innerHTML = BOOKS.map((book) => `<article class="book-card book-${book.color}"><div class="book-cover" aria-hidden="true"><span>${book.icon}</span><small>PORODOMO • TRUYỆN NGẮN</small></div><div class="book-card-body"><p class="eyebrow">${esc(book.trait)}</p><h3>${esc(book.title)}</h3><p>${esc(book.description)}</p><div class="book-card-footer"><span class="book-read-status">${state.libraryRead.includes(book.id) ? '✓ Đã đọc' : '3 trang'}</span><button class="button button-quiet button-small" type="button" data-book="${book.id}">${state.libraryRead.includes(book.id) ? 'Đọc lại' : 'Mở sách'}</button></div></div></article>`).join('');
+  $('#libraryBooks').innerHTML = BOOKS.map((book) => `<article class="book-card book-${book.color}"><div class="book-cover" aria-hidden="true"><span>${book.icon}</span><small>POMODORO • TRUYỆN NGẮN</small></div><div class="book-card-body"><p class="eyebrow">${esc(book.trait)}</p><h3>${esc(book.title)}</h3><p>${esc(book.description)}</p><div class="book-card-footer"><span class="book-read-status">${state.libraryRead.includes(book.id) ? '✓ Đã đọc' : '3 trang'}</span><button class="button button-quiet button-small" type="button" data-book="${book.id}">${state.libraryRead.includes(book.id) ? 'Đọc lại' : 'Mở sách'}</button></div></div></article>`).join('');
 }
 function renderBookPage() {
   const book = BOOKS.find((item) => item.id === currentBookId);
@@ -2081,7 +2081,7 @@ function toggleMusic() {
   state.musicEnabled = !state.musicEnabled;
   if (state.musicEnabled) unlockAudio();
   persist(); renderTimer();
-  toast(state.musicEnabled ? 'Đã bật nhạc Porodomo.' : 'Đã tắt nhạc Porodomo.');
+  toast(state.musicEnabled ? 'Đã bật nhạc Pomodoro.' : 'Đã tắt nhạc Pomodoro.');
 }
 function previewMusic() {
   unlockAudio();
@@ -2140,13 +2140,13 @@ function parentAlertChime() {
 }
 function buildParentAlertMessage(timeLabel = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })) {
   const task = state.tasks.find((x) => x.id === state.timer.taskId);
-  return `🍅 Porodomo báo bố mẹ: Lúc ${timeLabel}, Cà Chua đã gọi 3 lần sau giờ nghỉ 5 phút nhưng con chưa bấm quay lại bàn học${task ? ` (bài: ${task.title})` : ''}. Bố mẹ nhắc con quay lại bàn học nhé!`;
+  return `🍅 Pomodoro báo bố mẹ: Lúc ${timeLabel}, Cà Chua đã gọi 3 lần sau giờ nghỉ 5 phút nhưng con chưa bấm quay lại bàn học${task ? ` (bài: ${task.title})` : ''}. Bố mẹ nhắc con quay lại bàn học nhé!`;
 }
 async function sendParentExternalAlert(message) {
   const cfg = state.parentNotify || {};
   const channels = ['Ghi vào Mẹ xem nhanh'];
   if ('Notification' in window && Notification.permission === 'granted') {
-    try { new Notification('Porodomo — Báo bố mẹ', { body: message }); channels.push('Thông báo trình duyệt'); } catch { /* Không gửi được thông báo đẩy. */ }
+    try { new Notification('Pomodoro — Báo bố mẹ', { body: message }); channels.push('Thông báo trình duyệt'); } catch { /* Không gửi được thông báo đẩy. */ }
   }
   if (cfg.telegramToken && cfg.telegramChatId) {
     try {
@@ -2163,7 +2163,7 @@ async function sendParentExternalAlert(message) {
       const res = await fetch(cfg.webhookUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: message, content: message, app: 'Porodomo', time: new Date().toISOString() })
+        body: JSON.stringify({ text: message, content: message, app: 'Pomodoro', time: new Date().toISOString() })
       });
       channels.push(res.ok ? 'Đã gửi Webhook' : 'Webhook lỗi phản hồi');
     } catch { channels.push('Webhook lỗi mạng'); }
@@ -2748,8 +2748,8 @@ function init() {
   });
   $('#sendParentGmailNowBtn').addEventListener('click', async () => {
     if (!gmailToken || !parentEmail) { setTab('parent'); toast('Bố mẹ hãy kết nối Gmail trước nhé.'); return; }
-    const body = `${buildParentAlertMessage()}\r\n\r\nCà Chua Porodomo gửi báo cáo tự động để bố mẹ nhắc con quay lại bàn học.\r\n`;
-    const mime = `To: ${parentEmail}\r\nSubject: Porodomo - Nhac con quay lai ban hoc\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n${body}`;
+    const body = `${buildParentAlertMessage()}\r\n\r\nCà Chua Pomodoro gửi báo cáo tự động để bố mẹ nhắc con quay lại bàn học.\r\n`;
+    const mime = `To: ${parentEmail}\r\nSubject: Pomodoro - Nhac con quay lai ban hoc\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n${body}`;
     const bytes = new TextEncoder().encode(mime);
     const raw = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     try {
@@ -2795,7 +2795,7 @@ function init() {
   $('#testParentNotify').addEventListener('click', async () => {
     unlockAudio();
     parentAlertChime();
-    const status = await sendParentExternalAlert('🍅 Thử nghiệm từ Porodomo: Kênh báo tin cho bố mẹ hoạt động tốt!');
+    const status = await sendParentExternalAlert('🍅 Thử nghiệm từ Pomodoro: Kênh báo tin cho bố mẹ hoạt động tốt!');
     toast(`Đã thử thông báo: ${status}`);
   });
   $('#musicToggle').addEventListener('click', toggleMusic);

@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "porodomo-hoc-tap",
+      "name": "pomodoro-hoc-tap",
       "dependencies": {
         "@google/genai": "^3.11.1",
         "express": "^4.21.2",

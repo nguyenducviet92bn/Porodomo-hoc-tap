@@ -23,5 +23,5 @@ app.use((_req, res) => {
 });
 
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Porodomo listening on http://0.0.0.0:${PORT}`);
+  console.log(`Pomodoro listening on http://0.0.0.0:${PORT}`);
 });
