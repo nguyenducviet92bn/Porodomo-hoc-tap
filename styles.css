@@ -3832,14 +3832,14 @@ html.mode-little-kid .prep-visual-card {
   font-weight:800
 }
 
-/* Màn 5 Phóng viên Cà Chua & 4 câu hỏi Nhật ký */
-.journal-reporter-stage .journal-reporter-avatar {
-  width:72px;
-  height:72px
+/* Màn 5 Phóng viên Cà Chua & 3 câu hỏi phỏng vấn */
+.journal-gate-line {
+  margin:4px 0 0;
+  color:#4f6658;
+  font-weight:700
 }
-.journal-reporter-stage .journal-reporter-avatar svg {
-  width:62px;
-  height:62px
+.journal-gate-line.is-ready {
+  color:#1f6f4a
 }
 .journal-questions-section {
   display:grid;
@@ -3847,16 +3847,15 @@ html.mode-little-kid .prep-visual-card {
 }
 .journal-questions-grid {
   display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:10px
+  grid-template-columns:1fr;
+  gap:8px
 }
 .journal-question-card {
   display:flex;
-  flex-direction:column;
   align-items:flex-start;
-  gap:4px;
-  padding:13px 14px;
-  border-radius:15px;
+  gap:10px;
+  padding:12px 14px;
+  border-radius:14px;
   border:1.5px solid #dce6dc;
   background:#fff;
   text-align:left;
@@ -3872,16 +3871,24 @@ html.mode-little-kid .prep-visual-card {
   border-color:var(--green);
   background:#eaf6ed
 }
-.journal-question-tag {
-  font-size:.74rem;
-  font-weight:800;
+.journal-question-num {
+  flex-shrink:0;
+  padding:2px 9px;
+  border-radius:10px;
+  background:#eef6ef;
   color:var(--green-dark);
-  letter-spacing:.04em
+  font-size:.78rem;
+  font-weight:800;
+  line-height:1.45
+}
+.journal-question-card.is-picked .journal-question-num {
+  background:var(--green);
+  color:#fff
 }
 .journal-question-text {
-  font-size:.9rem;
+  font-size:.93rem;
   font-weight:700;
-  line-height:1.4
+  line-height:1.45
 }
 .journal-input-head {
   display:flex;

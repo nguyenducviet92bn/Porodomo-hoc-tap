@@ -460,16 +460,24 @@ const JOURNAL_MOODS = [
   ['tricky', '🤔 Có bài hơi khó']
 ];
 const JOURNAL_QUESTIONS = [
-  { id: 'emotion_happy', tag: '💛 CẢM XÚC TÍCH CỰC', question: 'Hôm nay / tối nay có điều gì làm con thấy vui, tự hào hoặc nhẹ nhõm nhất?', starter: 'Hôm nay con thấy vui nhất là lúc ' },
-  { id: 'learning_focus', tag: '🔥 NỖ LỰC HỌC TẬP', question: 'Con thấy mình đã tập trung hoặc kiên trì tốt nhất ở bài học nào?', starter: 'Con thấy mình đã cố gắng tập trung nhất ở bài ' },
-  { id: 'learning_tricky', tag: '🤔 ĐIỀU CÒN BĂN KHOĂN', question: 'Có bài nào hôm nay làm con hơi mệt, hơi rối hoặc muốn nhờ bố mẹ / cô giúp thêm không?', starter: 'Có một chỗ con muốn hỏi thêm hoặc thấy hơi khó là ' },
-  { id: 'tomorrow_goal', tag: '🌅 HƯỚNG TỚI NGÀY MAI', question: 'Ngày mai đi học, con mong chờ điều gì hoặc muốn thử làm tốt hơn ở điểm nào?', starter: 'Ngày mai đi học con mong chờ ' }
-];
-const JOURNAL_QUICK_STARTERS = [
-  'Hôm nay con thấy rất vui vì tự làm xong bài!',
-  'Con đã cố gắng tập trung ngồi học hết giờ!',
-  'Có một bài hơi khó nhưng con đã kiên trì làm thử!',
-  'Con sẵn sàng soạn sách vở cho ngày mai rồi!'
+  {
+    id: 'q1_learned',
+    label: 'Câu 1',
+    question: 'Hôm nay con học được điều gì mới? Có điều gì khiến con thấy mình giỏi hơn hôm qua không?',
+    starter: 'Câu 1: '
+  },
+  {
+    id: 'q2_feelings',
+    label: 'Câu 2',
+    question: 'Hôm nay điều gì làm con vui nhất? Có chuyện gì khiến con buồn hay không vui không? Vì sao vậy con?',
+    starter: 'Câu 2: '
+  },
+  {
+    id: 'q3_difficulty',
+    label: 'Câu 3',
+    question: 'Hôm nay con có gặp khó khăn gì không? Nếu gặp lại chuyện đó vào ngày mai, con muốn làm thế nào?',
+    starter: 'Câu 3: '
+  }
 ];
 
 const WEEKDAY_META = [
@@ -3048,13 +3056,12 @@ function renderJournal() {
   const gate = $('#journalGateAlert');
   if (!gate) return;
   mountTomato($('#journalHeroTomato'), allDone ? 'celebrate' : 'interview', { prop: 'interview_mic' });
-  mountTomato($('#journalReporterAvatar'), 'interview', { prop: 'interview_mic' });
-  gate.classList.toggle('prep-summary-ready', allDone);
-  gate.innerHTML = allDone
-    ? `<strong>🎉 Tuyệt vời! Con đã xong hết ${doneCount}/${totalCount} bài hôm nay!</strong><span>Phóng viên Cà Chua đang đưa micro — con nói kể hoặc viết cảm xúc rồi nhận thưởng nhé!</span>`
+  gate.classList.toggle('is-ready', allDone);
+  gate.textContent = allDone
+    ? `🎉 Con đã xong hết ${doneCount}/${totalCount} bài hôm nay! Kể cho Cà Chua nghe nhé.`
     : totalCount > 0
-      ? `<strong>⏳ Còn ${remaining} bài chưa xong (${doneCount}/${totalCount})</strong><span>Con vẫn có thể chạm câu hỏi hoặc nói kể cùng Phóng viên Cà Chua bất cứ lúc nào!</span>`
-      : '<strong>📝 Hôm nay chưa có bài nào.</strong><span>Con vẫn có thể chọn cảm xúc và trò chuyện với Phóng viên Cà Chua nhé!</span>';
+      ? `Đã xong ${doneCount}/${totalCount} bài hôm nay — con có thể trả lời 3 câu hỏi bên dưới.`
+      : 'Kể cho Cà Chua nghe về ngày hôm nay nhé!';
   const currentJournal = state.daily.journal || { mood: '', entry: '', updatedAt: null };
   $('#journalMoodList').innerHTML = JOURNAL_MOODS.map(([id, label]) => {
     const [emoji, ...rest] = label.split(' ');
@@ -3065,14 +3072,10 @@ function renderJournal() {
     questionsGrid.innerHTML = JOURNAL_QUESTIONS.map((item) => {
       const picked = selectedJournalQuestionId === item.id;
       return `<button class="journal-question-card ${picked ? 'is-picked' : ''}" type="button" data-journal-question="${esc(item.id)}" aria-pressed="${picked}">
-        <span class="journal-question-tag">${esc(item.tag)}</span>
+        <span class="journal-question-num">${esc(item.label)}</span>
         <span class="journal-question-text">${esc(item.question)}</span>
       </button>`;
     }).join('');
-  }
-  const quickEl = $('#journalQuickReplies');
-  if (quickEl) {
-    quickEl.innerHTML = JOURNAL_QUICK_STARTERS.map((line) => `<button class="journal-quick-chip" type="button" data-quick-journal="${esc(line)}">＋ ${esc(line)}</button>`).join('');
   }
   const input = $('#journalInput');
   if (document.activeElement !== input) input.value = currentJournal.entry || '';
@@ -3081,7 +3084,7 @@ function renderJournal() {
   if (currentJournal.entry) {
     const moodLabel = JOURNAL_MOODS.find(([id]) => id === currentJournal.mood)?.[1] || '🍅 Cà Chua lắng nghe';
     replyBox.classList.remove('hidden');
-    replyBox.innerHTML = `🍅 Phóng viên Cà Chua ghi nhận (${esc(moodLabel)}): “Cảm ơn con đã chia sẻ thật lòng về ngày hôm nay! Cà Chua rất vui được đồng hành cùng con${allDone ? ' và chúc mừng con đã hoàn thành 100% bài tập hôm nay!' : '.'}”`;
+    replyBox.innerHTML = `🍅 Cà Chua đã ghi nhận (${esc(moodLabel)}): “Cảm ơn con đã chia sẻ thật lòng!${allDone ? ' Chúc mừng con đã hoàn thành hết bài hôm nay!' : ''}”`;
   } else {
     replyBox.classList.add('hidden');
   }
@@ -3093,14 +3096,14 @@ function renderJournal() {
       const moodLabel = JOURNAL_MOODS.find(([id]) => id === item.mood)?.[1] || '📝 Nhật ký';
       return `<article class="journal-history-item"><div class="journal-history-head"><strong>${esc(dateLabel(item.date))} · ${esc(moodLabel)}</strong><span class="count-pill">${item.completedCount || 0}/${item.totalCount || 0} bài</span></div><p>${esc(item.entry)}</p></article>`;
     }).join('')
-    : '<p class="muted">Chưa có trang nhật ký nào được lưu. Con hãy chọn 1 câu hỏi của Phóng viên Cà Chua và nói kể hoặc viết ở trên nhé!</p>';
+    : '<p class="muted">Chưa có trang nhật ký nào.</p>';
 }
 function setJournalMicState(recording) {
   const btn = $('#journalMicBtn');
   if (!btn) return;
   btn.classList.toggle('is-recording', Boolean(recording));
   btn.setAttribute('aria-pressed', String(Boolean(recording)));
-  btn.textContent = recording ? '■ Dừng nói kể' : '🎤 Nói kể với Cà Chua';
+  btn.textContent = recording ? '■ Dừng' : '🎤 Nói kể';
 }
 function toggleJournalSpeech() {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -5680,16 +5683,6 @@ function init() {
     input.focus();
   });
   $('#journalMicBtn')?.addEventListener('click', toggleJournalSpeech);
-  $('#journalQuickReplies')?.addEventListener('click', (event) => {
-    const btn = event.target.closest('[data-quick-journal]');
-    if (!btn) return;
-    const input = $('#journalInput');
-    const addition = btn.dataset.quickJournal || '';
-    const current = input.value.trim();
-    input.value = current ? (current.includes(addition) ? current : `${current} ${addition}`).slice(0, 1000) : addition;
-    $('#journalCharCount').textContent = `${input.value.length}/1000 chữ`;
-    input.focus();
-  });
   $('#journalWriteBox').addEventListener('click', (event) => {
     if (!event.target.closest('button')) $('#journalInput').focus();
   });

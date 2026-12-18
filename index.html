@@ -410,46 +410,34 @@
       <section id="journalPanel" class="tab-panel hidden" aria-label="5. Nhật ký kì diệu">
         <div class="journal-intro">
           <div>
-            <p class="eyebrow">MÀN 5 · NHẬT KÝ KÌ DIỆU</p>
-            <h2>🎤 Phóng viên Cà Chua phỏng vấn con!</h2>
-            <p>Cà Chua cầm micro mời con nói kể hoặc viết về cảm xúc và việc học hôm nay nhé!</p>
+            <p class="eyebrow">MÀN 5 · NHẬT KÝ</p>
+            <h2 id="journalQuestionTitle">🎤 Phóng viên Cà Chua phỏng vấn con!</h2>
+            <p id="journalGateAlert" class="journal-gate-line" role="status"></p>
           </div>
           <div id="journalHeroTomato" class="journal-hero-tomato" aria-hidden="true"></div>
         </div>
 
-        <div id="journalGateAlert" class="priority-alert" role="status"></div>
-
         <section id="journalInterviewCard" class="card journal-interview-card" aria-labelledby="journalQuestionTitle">
-          <div class="journal-reporter journal-reporter-stage">
-            <div id="journalReporterAvatar" class="journal-reporter-avatar" aria-hidden="true"></div>
-            <div class="journal-speech-bubble">
-              <p class="eyebrow">PHÓNG VIÊN CÀ CHUA ĐƯA MIC CHO CON NÈ 🎙️</p>
-              <h3 id="journalQuestionTitle">Hôm nay của con thế nào? Chọn 1 trong 4 câu hỏi để kể hoặc viết nhé!</h3>
-              <p class="muted">Con có thể chạm micro <strong>🎤 Nói kể</strong> để Cà Chua chép lời, hoặc gõ vài dòng tâm sự bên dưới.</p>
-            </div>
-          </div>
-
           <div class="journal-mood-section">
-            <span class="field-label">1️⃣ Cảm xúc của con hôm nay:</span>
+            <span class="field-label">Cảm xúc hôm nay:</span>
             <div id="journalMoodList" class="journal-mood-list" role="group" aria-label="Chọn cảm xúc hôm nay"></div>
           </div>
 
           <div class="journal-questions-section">
-            <span class="field-label">2️⃣ Chạm vào câu hỏi của Phóng viên Cà Chua (cảm xúc &amp; học tập):</span>
-            <div id="journalQuestionsGrid" class="journal-questions-grid" role="group" aria-label="4 câu hỏi gợi ý về cảm xúc và học tập"></div>
+            <span class="field-label">3 câu hỏi phỏng vấn:</span>
+            <div id="journalQuestionsGrid" class="journal-questions-grid" role="group" aria-label="3 câu hỏi phỏng vấn"></div>
           </div>
 
           <div class="journal-write-box" id="journalWriteBox">
             <div class="journal-input-head">
-              <label class="field-label" for="journalInput">3️⃣ Nói kể qua micro hoặc viết lời của con:</label>
-              <button id="journalMicBtn" class="button button-quiet button-small journal-mic-btn" type="button" aria-pressed="false">🎤 Nói kể với Cà Chua</button>
+              <label class="field-label" for="journalInput">Lời con kể:</label>
+              <button id="journalMicBtn" class="button button-quiet button-small journal-mic-btn" type="button" aria-pressed="false">🎤 Nói kể</button>
             </div>
             <p id="journalMicStatus" class="small-note journal-mic-status" role="status"></p>
-            <div id="journalQuickReplies" class="journal-quick-replies" role="group" aria-label="Câu gợi ý nhanh"></div>
-            <textarea id="journalInput" rows="4" maxlength="1000" placeholder="Ví dụ: Hôm nay con vui vì làm xong bài Toán. Ngày mai con muốn tiếp tục cố gắng!"></textarea>
+            <textarea id="journalInput" rows="4" maxlength="1000" placeholder="Chạm câu hỏi hoặc bấm micro để nói kể / gõ câu trả lời của con..."></textarea>
             <div class="journal-write-footer">
               <span id="journalCharCount" class="small-note">0/1000 chữ</span>
-              <button id="saveJournalBtn" class="button button-primary" type="button">💾 Gửi cho Phóng viên Cà Chua &amp; Mở Góc khen thưởng →</button>
+              <button id="saveJournalBtn" class="button button-primary" type="button">💾 Lưu &amp; Mở Góc khen thưởng →</button>
             </div>
           </div>
 
@@ -461,7 +449,7 @@
           <div class="section-heading">
             <div>
               <p class="eyebrow">NHẬT KÝ ĐÃ LƯU</p>
-              <h3 id="journalHistoryTitle">📖 Sổ tay Nhật ký kì diệu</h3>
+              <h3 id="journalHistoryTitle">📖 Sổ tay Nhật ký</h3>
             </div>
             <span id="journalHistoryCount" class="count-pill">0 trang</span>
           </div>
