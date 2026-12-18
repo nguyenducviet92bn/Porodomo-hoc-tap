@@ -459,7 +459,124 @@
   <dialog id="taskDialog" class="task-dialog" aria-labelledby="dialogTitle"><form id="taskForm" novalidate><div class="dialog-heading"><div><p class="eyebrow">THÊM BÀI TẬP</p><h2 id="dialogTitle">📝 Ghi bài mới</h2></div><button id="closeDialog" class="icon-button" type="button" aria-label="Đóng">×</button></div><p id="taskDialogHint" class="muted">Ghi tên bài và ngày cần xong nhé.</p><div id="taskImageReview" class="capture-image-preview hidden"><p class="small-note">📷 Ảnh con đã thêm:</p><img id="taskReviewImage" alt="Ảnh bài tập để con xem lại"></div><div class="form-grid"><div class="field field-wide"><label for="taskTitle">Tên bài <span class="required">*</span></label><input id="taskTitle" name="title" type="text" maxlength="120" required placeholder="Ví dụ: Làm bài Toán trang 12"></div><div class="field"><label for="taskSource">Nơi cô giao bài <span class="required">*</span></label><select id="taskSource" name="source" required></select></div><div class="field"><label for="taskType">Loại việc</label><select id="taskType" name="type"><option value="homework">Bài cần nộp</option><option value="prepare">Chuẩn bị đồ</option><option value="review">Ôn tập / học thuộc</option><option value="activity">Hoạt động</option></select></div><div class="field"><label for="taskRequired">Mức độ</label><select id="taskRequired" name="required"><option value="yes">🔥 Bắt buộc</option><option value="no">⭐ Khuyến khích</option></select></div><div class="field"><label for="taskSubject">Môn học</label><input id="taskSubject" name="subject" type="text" maxlength="50" placeholder="Ví dụ: Toán, Tiếng Anh"></div><div class="field"><label for="taskDue">Cần xong ngày</label><input id="taskDue" name="due" type="date"></div><div class="field"><label for="taskDueTime">Giờ nộp (nếu có)</label><input id="taskDueTime" name="dueTime" type="time"></div><div class="field"><label for="taskPlan">Ngày con làm</label><input id="taskPlan" name="plan" type="date"></div><div class="field field-wide"><label for="taskMaterials">Đồ dùng cần lấy</label><input id="taskMaterials" name="materials" type="text" maxlength="240" placeholder="Ví dụ: giấy nháp, bút, thước, sách Toán"></div><div class="field field-wide"><label for="taskUrl">Link bài (nếu có)</label><input id="taskUrl" name="url" type="url" maxlength="500" placeholder="https://..."></div><div class="field field-wide"><label for="taskNote">Ghi chú thêm</label><textarea id="taskNote" name="note" rows="2" maxlength="300" placeholder="Dặn dò thêm (nếu có)"></textarea></div></div><p id="formError" class="form-error" role="alert"></p><div class="dialog-actions"><button id="cancelDialog" class="button button-quiet" type="button">Để sau</button><button class="button button-primary" type="submit">💾 Lưu bài</button></div></form></dialog>
   <dialog id="bookDialog" class="book-dialog" aria-labelledby="bookTitle"><div class="book-reader"><div class="dialog-heading"><div><p id="bookTrait" class="eyebrow"></p><h2 id="bookTitle"></h2></div><button id="closeBook" class="icon-button" type="button" aria-label="Đóng sách">×</button></div><div id="bookPage" class="book-page"></div><p id="bookPageCount" class="small-note"></p><div id="bookReflection" class="book-reflection hidden"></div><div class="book-actions"><button id="bookPrev" class="button button-quiet" type="button">← Trang trước</button><button id="bookNext" class="button button-primary" type="button">Trang sau →</button><button id="bookDone" class="button button-primary hidden" type="button">✓ Con đọc xong rồi!</button></div></div></dialog>
   <dialog id="sourceDetailDialog" class="book-dialog" aria-labelledby="sourceDetailTitle"><div class="book-reader"><div class="dialog-heading"><div><p class="eyebrow">KIỂM TRA NGUỒN BÀI</p><div class="source-detail-title"><span id="sourceDetailIcon" class="source-tile-icon" aria-hidden="true"></span><h2 id="sourceDetailTitle"></h2></div></div><button id="closeSourceDetail" class="icon-button" type="button" aria-label="Đóng chi tiết nguồn">×</button></div><p class="muted">Hôm nay nơi này có bài tập không? Chạm 1 ô bên dưới nhé:</p><div id="sourceDetailChecks" class="source-status-options"></div><p id="sourceDetailHint" class="inline-message" role="status"></p><div class="source-detail-heading"><h3>📝 Bài đã ghi</h3><button id="sourceDetailAdd" class="button button-primary button-small" type="button">＋ Nhập bài</button></div><div id="sourceDetailTasks" class="source-detail-tasks"></div></div></dialog>
-  <dialog id="captureDialog" class="capture-dialog" aria-labelledby="captureTitle"><div class="capture-screen"><div class="dialog-heading"><div><p class="eyebrow">NHẬP BÀI NHANH BẰNG AI</p><h2 id="captureTitle"></h2></div><button id="closeCapture" class="icon-button" type="button" aria-label="Đóng màn nhập bài">×</button></div><p class="muted">Dán nguyên bảng bài tập, tin nhắn hoặc thêm ảnh phiếu — Cà Chua AI sẽ tự tách từng bài, đoán môn và mức độ giúp con!</p><label class="field-label" for="captureText">Nội dung bài tập</label><textarea id="captureText" rows="5" maxlength="8000" placeholder="Dán cả bảng bài tập, tin nhắn Zalo/Facebook hoặc gõ tên bài cô dặn..."></textarea><div class="capture-actions"><button id="capturePasteText" class="button button-quiet" type="button">📋 Dán chữ</button><button id="captureMicrophone" class="button button-quiet" type="button">🎙️ Nói bài</button></div><p id="captureSpeechStatus" class="small-note" role="status"></p><label class="field-label" for="captureImageInput">📷 Thêm ảnh bài tập</label><input id="captureImageInput" type="file" accept="image/*"><div id="capturePasteArea" class="capture-paste-area" tabindex="0">📷 Chọn ảnh hoặc dán ảnh phiếu bài tập vào đây</div><div id="captureImagePreview" class="capture-image-preview hidden"><img id="captureImage" alt="Ảnh bài tập con vừa chọn"><button id="captureRemoveImage" class="button button-text button-small" type="button">Bỏ ảnh</button></div><p id="captureImageStatus" class="small-note" role="status"></p><p id="captureError" class="form-error" role="alert"></p><button id="captureSkipRead" class="button button-text button-small hidden" type="button">Tự tách dòng thủ công →</button><div class="dialog-actions"><button id="captureCancel" class="button button-quiet" type="button">Để sau</button><button id="captureContinue" class="button button-primary" type="button">✨ Cà Chua AI tách bài →</button></div></div></dialog>
+  <dialog id="captureDialog" class="capture-dialog" aria-labelledby="captureTitle">
+    <div class="capture-screen capture-sketch">
+      <div class="capture-wave-banner">
+        <div class="capture-wave-bar">
+          <div class="capture-header-meta">
+            <span class="capture-header-kicker">NHẬP BÀI NHANH BẰNG AI</span>
+            <h2 id="captureTitle"></h2>
+          </div>
+          <button id="closeCapture" class="icon-button capture-close" type="button" aria-label="Đóng màn nhập bài">×</button>
+        </div>
+        <svg class="capture-wave-edge" viewBox="0 0 400 32" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,0 L400,0 L400,12 Q382,28 364,12 T328,14 T292,12 T256,16 T220,12 T184,15 T148,11 T112,16 T76,12 T40,15 T0,13 Z" fill="#a89ce0"/>
+          <path d="M0,13 Q20,24 40,15 T76,12 T112,16 T148,11 T184,15 T220,12 T256,16 T292,12 T328,14 T364,12 Q382,28 400,12" fill="none" stroke="#5b3486" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="34" cy="10" r="3" fill="#4672c4"/>
+          <circle cx="96" cy="8" r="2.6" fill="#e14b6a"/>
+          <circle cx="164" cy="10" r="2.8" fill="#5b3486"/>
+          <circle cx="238" cy="9" r="3" fill="#4672c4"/>
+          <circle cx="308" cy="8" r="2.6" fill="#e14b6a"/>
+          <circle cx="368" cy="11" r="2.8" fill="#5b3486"/>
+        </svg>
+      </div>
+
+      <div class="capture-body">
+        <div class="capture-text-frame">
+          <label class="sr-only" for="captureText">Nội dung bài tập</label>
+          <textarea id="captureText" rows="2" maxlength="8000" placeholder="Gõ hoặc dán bài tập cô dặn vào ô này..."></textarea>
+          <button id="capturePasteText" class="capture-paste-pill" type="button" title="Dán chữ vừa sao chép">📋 Dán chữ</button>
+        </div>
+
+        <section class="capture-voice-zone" aria-labelledby="captureVoiceTitle">
+          <div class="capture-voice-title-row">
+            <svg class="doodle doodle-sparkle" viewBox="0 0 36 36" aria-hidden="true">
+              <path d="M18 3 L21 15 L33 18 L21 21 L18 33 L15 21 L3 18 L15 15 Z" fill="#f4728c" stroke="#d94e6d" stroke-width="1.5" stroke-linejoin="round"/>
+            </svg>
+            <h3 id="captureVoiceTitle" class="capture-section-heading">Nhấn vào để nói</h3>
+            <svg class="doodle doodle-heart-green" viewBox="0 0 28 28" aria-hidden="true">
+              <path d="M14 24 C14 24 4 17.5 4 10.5 A5.5 5.5 0 0 1 14 7.8 A5.5 5.5 0 0 1 24 10.5 C24 17.5 14 24 14 24 Z" fill="#82c91e" stroke="#4f8a10" stroke-width="1.5"/>
+            </svg>
+          </div>
+
+          <div class="capture-mic-stage">
+            <svg class="doodle doodle-heart-red" viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M16 27 C16 27 5 19.5 5 11.5 A6 6 0 0 1 16 8.5 A6 6 0 0 1 27 11.5 C27 19.5 16 27 16 27 Z" fill="#e03131" stroke="#a61e1e" stroke-width="1.5"/>
+            </svg>
+            <svg class="doodle doodle-cloud-blue" viewBox="0 0 46 32" aria-hidden="true">
+              <path d="M12 26 H34 C38.5 26 42 22.8 42 18.8 C42 15.4 39.5 12.6 36.2 12 C35 7.4 30.8 4 25.8 4 C20.4 4 16 7.9 15.2 13 C14.5 12.8 13.7 12.7 12.8 12.7 C8.5 12.7 5 16 5 20.1 C5 23.4 8.1 26 12 26 Z" fill="#8ecae6" stroke="#3b82b6" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+
+            <button id="captureMicrophone" class="capture-mic-circle" type="button" aria-label="Nhấn vào để nói bài tập">
+              <svg class="capture-mic-svg" viewBox="0 0 100 100" aria-hidden="true">
+                <line x1="22" y1="31" x2="14" y2="27" stroke="#4dabf7" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="21" y1="40" x2="11" y2="41" stroke="#4dabf7" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="78" y1="31" x2="86" y2="27" stroke="#4dabf7" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="79" y1="40" x2="89" y2="41" stroke="#4dabf7" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M45 64 L55 64 L53 86 L47 86 Z" fill="#9ca3af" stroke="#4b5563" stroke-width="2.2" stroke-linejoin="round"/>
+                <rect x="36" y="16" width="28" height="44" rx="14" fill="#d1d5db" stroke="#4b5563" stroke-width="2.4"/>
+                <path d="M36 30 H64 M36 40 H64 M36 50 H64 M45 17 V59 M55 17 V59" stroke="#6b7280" stroke-width="1.3" opacity="0.75"/>
+                <rect x="42" y="59" width="16" height="7" rx="3" fill="#9ca3af" stroke="#4b5563" stroke-width="2"/>
+              </svg>
+            </button>
+
+            <svg class="doodle doodle-flower-pink" viewBox="0 0 42 42" aria-hidden="true">
+              <g fill="#f7a8d8" stroke="#c2599a" stroke-width="1.7">
+                <circle cx="21" cy="10" r="6"/>
+                <circle cx="31" cy="17" r="6"/>
+                <circle cx="28" cy="29" r="6"/>
+                <circle cx="14" cy="29" r="6"/>
+                <circle cx="11" cy="17" r="6"/>
+              </g>
+              <circle cx="21" cy="21" r="6.5" fill="#ffd43b" stroke="#d99a00" stroke-width="1.7"/>
+            </svg>
+            <svg class="doodle doodle-star-yellow" viewBox="0 0 42 42" aria-hidden="true">
+              <path d="M21 4 L25.6 15.2 L37.8 16.2 L28.5 24.1 L31.3 36 L21 29.7 L10.7 36 L13.5 24.1 L4.2 16.2 L16.4 15.2 Z" fill="#ffe066" stroke="#e0a800" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span id="captureMicLabel" class="capture-mic-label">Chạm hình micro để nói</span>
+          <p id="captureSpeechStatus" class="small-note capture-status-note" role="status"></p>
+        </section>
+
+        <svg class="capture-wavy-divider" viewBox="0 0 400 18" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,9 Q25,2 50,9 T100,9 T150,9 T200,9 T250,9 T300,9 T350,9 T400,9" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+
+        <section class="capture-image-zone" aria-labelledby="captureImageTitle">
+          <h3 id="captureImageTitle" class="capture-section-heading capture-image-heading">Hình Ảnh</h3>
+          <div id="capturePasteArea" class="capture-paste-area capture-polka-box" tabindex="0" role="button" aria-label="Chọn, kéo thả hoặc dán ảnh bài tập">
+            <input id="captureImageInput" class="capture-file-overlay" type="file" accept="image/*" aria-label="Chọn hoặc kéo thả ảnh bài tập">
+            <div class="capture-polka-dots" aria-hidden="true">
+              <span class="dot d-yellow d1"></span><span class="dot d-purple d2"></span><span class="dot d-red d3"></span><span class="dot d-yellow d4"></span>
+              <span class="dot d-yellow d5"></span><span class="dot d-purple d6"></span><span class="dot d-red d7"></span><span class="dot d-purple d8"></span>
+              <span class="dot d-red d9"></span><span class="dot d-yellow d10"></span><span class="dot d-purple d11"></span><span class="dot d-red d12"></span>
+              <span class="dot d-yellow d13"></span><span class="dot d-purple d14"></span><span class="dot d-yellow d15"></span><span class="dot d-purple d16"></span>
+            </div>
+            <div id="captureImagePlaceholder" class="capture-image-placeholder">
+              <svg class="capture-cloud-question" viewBox="0 0 110 150" aria-hidden="true">
+                <path d="M35,28 C35,14 50,8 62,14 C74,10 88,22 84,36 C94,42 96,58 88,68 C96,80 94,96 84,104 C88,118 76,134 60,132 C48,140 30,132 28,118 C16,114 14,96 22,86 C12,74 14,56 24,48 C18,36 25,24 35,28 Z" fill="#fffef8" stroke="#475569" stroke-width="2.4" stroke-linejoin="round"/>
+                <path d="M44,58 C44,44 66,44 66,57 C66,67 54,70 54,82" fill="none" stroke="#475569" stroke-width="3.2" stroke-linecap="round"/>
+                <circle cx="54" cy="100" r="6" fill="none" stroke="#475569" stroke-width="2.8"/>
+              </svg>
+              <span class="capture-image-cta">Chạm, kéo thả hoặc dán ảnh vào đây</span>
+            </div>
+            <div id="captureImagePreview" class="capture-image-preview hidden">
+              <img id="captureImage" alt="Ảnh bài tập con vừa chọn">
+              <button id="captureRemoveImage" class="button button-quiet button-small capture-remove-btn" type="button">✕ Bỏ ảnh</button>
+            </div>
+          </div>
+          <p id="captureImageStatus" class="small-note capture-status-note" role="status"></p>
+        </section>
+
+        <p id="captureError" class="form-error" role="alert"></p>
+        <button id="captureSkipRead" class="button button-text button-small hidden" type="button">Tự tách dòng thủ công →</button>
+        <div class="dialog-actions capture-footer-actions">
+          <button id="captureCancel" class="button button-quiet" type="button">Để sau</button>
+          <button id="captureContinue" class="button button-primary" type="button">✨ Cà Chua AI tách bài →</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
   <dialog id="evidenceDialog" class="book-dialog" aria-labelledby="evidenceTitle"><div class="book-reader"><div class="dialog-heading"><h2 id="evidenceTitle">Nội dung cô giao</h2><button id="closeEvidence" class="icon-button" type="button" aria-label="Đóng nội dung">×</button></div><p id="evidenceText" class="evidence-text"></p><img id="evidenceImage" class="evidence-image hidden" alt="Ảnh bài tập đã lưu"></div></dialog>
   <dialog id="reviewDialog" class="capture-dialog" aria-labelledby="reviewTitle"><div class="capture-screen"><div class="dialog-heading"><div><p class="eyebrow">KIỂM TRA LẠI</p><h2 id="reviewTitle">Bài tập từ nguồn</h2></div><button id="closeReview" class="icon-button" type="button" aria-label="Đóng danh sách">×</button></div><p id="reviewHint" class="muted"></p><img id="reviewImage" class="review-image hidden" alt="Ảnh bài tập con vừa thêm"><div id="reviewList" class="review-list"></div><button id="reviewAdd" class="button button-quiet button-small" type="button">＋ Thêm bài</button><p id="reviewError" class="form-error" role="alert"></p><div class="dialog-actions"><button id="reviewBack" class="button button-quiet" type="button">← Quay lại</button><button id="reviewSave" class="button button-primary" type="button">✓ Lưu vào danh sách</button></div></div></dialog>
   <dialog id="taskRewardDialog" class="book-dialog" aria-labelledby="taskRewardTitle"><div class="book-reader"><div class="dialog-heading"><div><p class="eyebrow">HOAN HÔ! XONG BÀI RỒI!</p><h2 id="taskRewardTitle">🎁 Chọn thưởng ngay nhé</h2></div><button id="closeTaskReward" class="icon-button" type="button" aria-label="Đóng phần thưởng">×</button></div><p id="taskRewardName" class="muted"></p><p id="taskAdvice" class="task-advice" role="status"></p><div class="task-reward-choices"><button id="chooseAppReward" class="button button-primary" type="button">⭐ Nhận 1 ngôi sao</button><button id="chooseMomReward" class="button button-quiet" type="button">💌 Nhờ bố mẹ thưởng</button></div><p class="small-note">Nếu nhờ bố mẹ, lời nhắn sẽ hiện trong mục “Bố mẹ xem”.</p></div></dialog>

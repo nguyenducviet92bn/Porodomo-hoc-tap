@@ -973,6 +973,16 @@ function openSourceDetail(id) {
   $('#sourceDetailDialog').showModal();
   $('#closeSourceDetail').focus();
 }
+function setCaptureMicState(recording) {
+  const mic = $('#captureMicrophone');
+  const label = $('#captureMicLabel');
+  mic?.classList.toggle('is-recording', Boolean(recording));
+  mic?.setAttribute('aria-pressed', String(Boolean(recording)));
+  if (label) {
+    label.classList.toggle('is-recording', Boolean(recording));
+    label.textContent = recording ? '■ Đang nghe... bấm để dừng' : 'Chạm hình micro để nói';
+  }
+}
 function openCaptureDialog(source) {
   const group = SOURCE_GROUPS.find((item) => item.addSource === source);
   if (!group) return;
@@ -981,12 +991,14 @@ function openCaptureDialog(source) {
   captureDraft = { source, text: '', image: null };
   captureImageToken++;
   setCaptureReading(false);
+  setCaptureMicState(false);
   $('#captureTitle').textContent = group.title;
   $('#captureText').value = '';
   $('#captureImageInput').value = '';
   $('#captureImage').removeAttribute('src');
   $('#captureImagePreview').classList.add('hidden');
-  $('#captureSpeechStatus').textContent = window.SpeechRecognition || window.webkitSpeechRecognition ? 'Dán bảng bài tập, thêm ảnh hoặc bấm micro nói — Cà Chua AI sẽ tự tách bài.' : 'Dán bảng bài tập, thêm ảnh hoặc tự gõ — Cà Chua AI sẽ tự tách bài.';
+  $('#captureImagePlaceholder')?.classList.remove('hidden');
+  $('#captureSpeechStatus').textContent = window.SpeechRecognition || window.webkitSpeechRecognition ? '' : 'Trình duyệt chưa hỗ trợ micro — con có thể dùng micro của bàn phím.';
   $('#captureImageStatus').textContent = '';
   $('#captureError').textContent = '';
   $('#captureDialog').showModal();
@@ -997,14 +1009,20 @@ function closeCaptureDialog() {
   captureAbortController?.abort();
   captureAbortController = null;
   setCaptureReading(false);
+  setCaptureMicState(false);
   captureRecognition?.stop();
   captureRecognition = null;
   $('#captureDialog').close();
   captureDraft = null;
 }
+function isImageFile(file) {
+  if (!file) return false;
+  if (file.type && file.type.startsWith('image/')) return true;
+  return /\.(png|jpe?g|webp|gif|bmp|heic|heif|avif|jfif)$/i.test(file.name || '');
+}
 function compressImageFile(file) {
   return new Promise((resolve, reject) => {
-    if (!file || !file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) { reject(new Error('Con hãy chọn một ảnh dưới 10 MB.')); return; }
+    if (!isImageFile(file) || file.size > 15 * 1024 * 1024) { reject(new Error('Con hãy chọn một ảnh dưới 15 MB.')); return; }
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Không mở được ảnh này.'));
     reader.onload = () => {
@@ -1032,16 +1050,54 @@ async function setCaptureImage(file) {
   if (!captureDraft) return;
   const token = ++captureImageToken;
   setCaptureReading(true, '📷 Đang chuẩn bị ảnh...', false);
+  $('#captureError').textContent = '';
   $('#captureImageStatus').textContent = 'Đang chuẩn bị ảnh...';
   try {
     const image = await compressImageFile(file);
     if (!captureDraft || token !== captureImageToken) return;
     captureDraft.image = image;
     $('#captureImage').src = image;
+    $('#captureImagePlaceholder')?.classList.add('hidden');
     $('#captureImagePreview').classList.remove('hidden');
     $('#captureImageStatus').textContent = '✓ Đã thêm ảnh. Bấm “✨ Cà Chua AI tách bài →” để AI đọc hết bài trong ảnh nhé!';
   } catch (error) { if (token === captureImageToken) $('#captureImageStatus').textContent = error.message || 'Chưa thêm được ảnh.'; }
   finally { if (token === captureImageToken) setCaptureReading(false); }
+}
+async function handleCaptureDrop(dataTransfer) {
+  if (!captureDraft || !dataTransfer) return;
+  const files = [...(dataTransfer.files || [])];
+  let file = files.find(isImageFile);
+  if (!file && dataTransfer.items) {
+    for (const item of [...dataTransfer.items]) {
+      if (item.kind === 'file') {
+        const candidate = item.getAsFile();
+        if (candidate && (isImageFile(candidate) || item.type.startsWith('image/'))) { file = candidate; break; }
+      }
+    }
+  }
+  if (file) {
+    await setCaptureImage(file);
+    return;
+  }
+  const uriList = dataTransfer.getData('text/uri-list') || '';
+  const html = dataTransfer.getData('text/html') || '';
+  const htmlImgMatch = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+  const urlCandidate = uriList.split(/\r?\n/).find((line) => line && !line.startsWith('#')) || htmlImgMatch?.[1] || '';
+  if (urlCandidate) {
+    try {
+      const response = await fetch(urlCandidate);
+      const blob = await response.blob();
+      if (blob.type.startsWith('image/')) {
+        const ext = (blob.type.split('/')[1] || 'png').replace(/[^a-z0-9]/gi, '') || 'png';
+        await setCaptureImage(new File([blob], `dropped-image.${ext}`, { type: blob.type }));
+        return;
+      }
+    } catch {
+      $('#captureImageStatus').textContent = 'Ảnh từ trang web khác bị chặn kéo trực tiếp. Con chuột phải vào ảnh → “Sao chép hình ảnh” rồi nhấn Ctrl+V vào đây nhé!';
+      return;
+    }
+  }
+  $('#captureImageStatus').textContent = 'Không nhận ra tệp ảnh. Con hãy kéo ảnh (.png, .jpg) từ máy hoặc bấm trực tiếp vào khung Hình Ảnh để chọn ảnh nhé.';
 }
 async function pasteCaptureText() {
   try {
@@ -1062,11 +1118,11 @@ function startCaptureSpeech() {
     recognition.lang = 'vi-VN'; recognition.interimResults = false; recognition.maxAlternatives = 1;
     recognition.onresult = (event) => { const spoken = event.results?.[0]?.[0]?.transcript?.trim(); if (spoken) { $('#captureText').value = [$('#captureText').value.trim(), spoken].filter(Boolean).join('\n'); $('#captureSpeechStatus').textContent = 'Cà chua đã nghe và ghi lại. Con đọc xem có đúng không nhé.'; } };
     recognition.onerror = () => { $('#captureSpeechStatus').textContent = 'Micro chưa nghe được. Con có thể thử lại hoặc tự gõ.'; };
-    recognition.onend = () => { captureRecognition = null; $('#captureMicrophone').textContent = '🎙️ Nói bài tập'; };
+    recognition.onend = () => { captureRecognition = null; setCaptureMicState(false); };
     recognition.start();
-    $('#captureMicrophone').textContent = '■ Dừng micro';
-    $('#captureSpeechStatus').textContent = 'Micro đang nghe. Con nói một bài, rồi bấm dừng.';
-  } catch { captureRecognition = null; $('#captureSpeechStatus').textContent = 'Chưa bật được micro. Con thử cho phép dùng micro trên máy nhé.'; }
+    setCaptureMicState(true);
+    $('#captureSpeechStatus').textContent = 'Micro đang nghe. Con nói bài tập, rồi bấm dừng.';
+  } catch { captureRecognition = null; setCaptureMicState(false); $('#captureSpeechStatus').textContent = 'Chưa bật được micro. Con thử cho phép dùng micro trên máy nhé.'; }
 }
 async function continueCapturedTask(skipAi = false) {
   if (!captureDraft) return;
@@ -1114,7 +1170,7 @@ async function continueCapturedTask(skipAi = false) {
       throw new Error(payload?.error || `Chưa tách được bài bằng AI (mã ${response.status}${plainHint ? `: ${plainHint}` : ''}).`);
     }
     const aiTasks = Array.isArray(payload?.tasks) ? payload.tasks : [];
-    const draft = { ...captureDraft, text, aiTasks, aiModel: payload?.model || 'gemini-4-hydrogen' };
+    const draft = { ...captureDraft, text, aiTasks, aiModel: payload?.model || 'gemini-3.5-flash-lite' };
     captureAbortController = null;
     setCaptureReading(false);
     $('#captureDialog').close();
@@ -1149,7 +1205,8 @@ function addReviewRow(item = '', dueArg = todayISO(), subjectArg = '') {
   const row = document.createElement('div');
   row.className = 'review-row';
   const suggestedSubject = String(data.subject || '') || studySubject({ title, source: reviewDraft?.source || '' });
-  const dueValue = data.due !== undefined ? String(data.due || '') : todayISO();
+  const rawDue = String(data.due || '').trim();
+  const dueValue = validDate(rawDue) ? rawDue : todayISO();
   const isRequired = data.required !== false;
   const taskType = TYPE_LABELS[data.type] ? data.type : 'homework';
   const materialsValue = String(data.materials || '');
@@ -1187,10 +1244,18 @@ function backToCapture() {
   $('#reviewDialog').close();
   captureDraft = { source: draft.source, text: draft.text || '', image: draft.image || null };
   setCaptureReading(false);
+  setCaptureMicState(false);
   $('#captureText').value = draft.text || '';
   $('#captureImageInput').value = '';
-  if (draft.image) { $('#captureImage').src = draft.image; $('#captureImagePreview').classList.remove('hidden'); }
-  else { $('#captureImage').removeAttribute('src'); $('#captureImagePreview').classList.add('hidden'); }
+  if (draft.image) {
+    $('#captureImage').src = draft.image;
+    $('#captureImagePlaceholder')?.classList.add('hidden');
+    $('#captureImagePreview').classList.remove('hidden');
+  } else {
+    $('#captureImage').removeAttribute('src');
+    $('#captureImagePlaceholder')?.classList.remove('hidden');
+    $('#captureImagePreview').classList.add('hidden');
+  }
   $('#captureImageStatus').textContent = draft.image ? 'Ảnh đã sẵn sàng.' : '';
   $('#captureDialog').showModal();
 }
@@ -1211,7 +1276,7 @@ function saveReviewedTasks() {
   const source = reviewDraft.source;
   const firstId = uid();
   const createdAt = new Date().toISOString();
-  const tasks = selected.map(({ title, subject, required, type, due, materials, note }, index) => ({ id: index ? uid() : firstId, title: title.slice(0, 120), source, type: TYPE_LABELS[type] ? type : 'homework', required, subject: subject.slice(0, 50), due, dueTime: '', plan: '', materials: materials.slice(0, 240), url: '', note: note.slice(0, 300), evidenceText: reviewDraft.text || '', evidenceImage: index ? null : reviewDraft.image || null, imageTaskId: index && reviewDraft.image ? firstId : null, done: false, completedAt: null, completedOn: null, createdAt }));
+  const tasks = selected.map(({ title, subject, required, type, due, materials, note }, index) => ({ id: index ? uid() : firstId, title: title.slice(0, 120), source, type: TYPE_LABELS[type] ? type : 'homework', required, subject: subject.slice(0, 50), due: due || todayISO(), dueTime: '', plan: '', materials: materials.slice(0, 240), url: '', note: note.slice(0, 300), evidenceText: reviewDraft.text || '', evidenceImage: index ? null : reviewDraft.image || null, imageTaskId: index && reviewDraft.image ? firstId : null, done: false, completedAt: null, completedOn: null, createdAt }));
   const wasResolved = sourcesResolved();
   const previousStatus = state.daily.sourceStatus[source];
   const previousSources = [...state.daily.sources];
@@ -1872,7 +1937,7 @@ function openTaskDialog(task = null, suggestedSource = 'sheet', draft = null) {
   if (task) {
     for (const key of ['title', 'source', 'type', 'subject', 'due', 'dueTime', 'plan', 'materials', 'url', 'note']) fields.namedItem(key).value = task[key] || '';
     fields.namedItem('required').value = task.required === false ? 'no' : 'yes';
-  } else { fields.namedItem('source').value = suggestedSource; fields.namedItem('required').value = 'yes'; if (draft?.text) { fields.namedItem('title').value = draft.text.split(/\r?\n/).find((line) => line.trim())?.trim().slice(0, 120) || ''; fields.namedItem('note').value = draft.text.slice(0, 300); } }
+  } else { fields.namedItem('source').value = suggestedSource; fields.namedItem('required').value = 'yes'; fields.namedItem('due').value = todayISO(); if (draft?.text) { fields.namedItem('title').value = draft.text.split(/\r?\n/).find((line) => line.trim())?.trim().slice(0, 120) || ''; fields.namedItem('note').value = draft.text.slice(0, 300); } }
   $('#taskDialog').showModal();
   $('#taskTitle').focus();
 }
@@ -2736,14 +2801,73 @@ function init() {
   });
   $('#closeCapture').addEventListener('click', closeCaptureDialog);
   $('#captureCancel').addEventListener('click', closeCaptureDialog);
-  $('#captureDialog').addEventListener('cancel', () => { captureAbortController?.abort(); captureAbortController = null; setCaptureReading(false); captureRecognition?.stop(); captureRecognition = null; captureDraft = null; });
+  $('#captureDialog').addEventListener('cancel', () => { captureAbortController?.abort(); captureAbortController = null; setCaptureReading(false); setCaptureMicState(false); captureRecognition?.stop(); captureRecognition = null; captureDraft = null; });
   $('#capturePasteText').addEventListener('click', pasteCaptureText);
   $('#captureMicrophone').addEventListener('click', startCaptureSpeech);
-  $('#captureImageInput').addEventListener('change', (event) => { if (event.target.files?.[0]) setCaptureImage(event.target.files[0]); });
+  $('#captureImageInput').addEventListener('change', (event) => {
+    const file = event.target.files?.[0];
+    if (file) setCaptureImage(file);
+    event.target.value = '';
+  });
   $('#captureSkipRead').addEventListener('click', () => { continueCapturedTask(true); });
-  $('#capturePasteArea').addEventListener('click', () => $('#capturePasteArea').focus());
-  $('#captureDialog').addEventListener('paste', (event) => { const item = [...(event.clipboardData?.items || [])].find((entry) => entry.type.startsWith('image/')); if (item?.getAsFile()) { event.preventDefault(); setCaptureImage(item.getAsFile()); } });
-  $('#captureRemoveImage').addEventListener('click', () => { captureImageToken++; captureAbortController?.abort(); captureAbortController = null; setCaptureReading(false); if (captureDraft) captureDraft.image = null; $('#captureImage').removeAttribute('src'); $('#captureImagePreview').classList.add('hidden'); $('#captureImageInput').value = ''; $('#captureImageStatus').textContent = 'Đã bỏ ảnh.'; });
+  $('#capturePasteArea').addEventListener('click', (event) => {
+    if (event.target === $('#captureImageInput') || event.target.closest('#captureRemoveImage')) return;
+    $('#captureImageInput').click();
+  });
+  $('#capturePasteArea').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      $('#captureImageInput').click();
+    }
+  });
+  const handleDragEnterOver = (event) => {
+    if (!$('#captureDialog').open) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    $('#capturePasteArea').classList.add('is-dragover');
+  };
+  document.addEventListener('dragenter', handleDragEnterOver);
+  document.addEventListener('dragover', handleDragEnterOver);
+  document.addEventListener('drop', (event) => {
+    if (!$('#captureDialog').open) return;
+    event.preventDefault();
+    $('#capturePasteArea').classList.remove('is-dragover');
+    if (event.target.closest('#captureDialog')) handleCaptureDrop(event.dataTransfer);
+  });
+  $('#captureDialog').addEventListener('dragenter', handleDragEnterOver);
+  $('#captureDialog').addEventListener('dragover', handleDragEnterOver);
+  $('#captureDialog').addEventListener('dragleave', (event) => {
+    if (!event.relatedTarget || !$('#captureDialog').contains(event.relatedTarget)) {
+      $('#capturePasteArea').classList.remove('is-dragover');
+    }
+  });
+  $('#captureDialog').addEventListener('drop', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    $('#capturePasteArea').classList.remove('is-dragover');
+    handleCaptureDrop(event.dataTransfer);
+  });
+  $('#captureDialog').addEventListener('paste', (event) => {
+    const pastedFile = [...(event.clipboardData?.files || [])].find(isImageFile)
+      || [...(event.clipboardData?.items || [])].find((entry) => entry.type.startsWith('image/'))?.getAsFile();
+    if (pastedFile) {
+      event.preventDefault();
+      setCaptureImage(pastedFile);
+    }
+  });
+  $('#captureRemoveImage').addEventListener('click', (event) => {
+    event.stopPropagation();
+    captureImageToken++;
+    captureAbortController?.abort();
+    captureAbortController = null;
+    setCaptureReading(false);
+    if (captureDraft) captureDraft.image = null;
+    $('#captureImage').removeAttribute('src');
+    $('#captureImagePreview').classList.add('hidden');
+    $('#captureImagePlaceholder')?.classList.remove('hidden');
+    $('#captureImageInput').value = '';
+    $('#captureImageStatus').textContent = 'Đã bỏ ảnh.';
+  });
   $('#captureContinue').addEventListener('click', () => continueCapturedTask(false));
   $('#closeReview').addEventListener('click', () => { $('#reviewDialog').close(); reviewDraft = null; captureDraft = null; });
   $('#reviewDialog').addEventListener('cancel', () => { reviewDraft = null; captureDraft = null; });
