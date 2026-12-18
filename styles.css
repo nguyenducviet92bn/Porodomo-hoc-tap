@@ -4003,6 +4003,42 @@ html.mode-little-kid .prep-visual-card {
   font-weight:700
 }
 
+.music-picker-line {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap
+}
+.music-picker-line select {
+  flex:1 1 200px;
+  min-width:0
+}
+.music-play-btn {
+  min-width:44px;
+  font-weight:900
+}
+.music-play-btn.is-playing {
+  background:#e2f4e6;
+  border-color:#5ea875;
+  color:#1c5f41
+}
+.music-origin-badge {
+  margin:2px 0 0;
+  font-size:.78rem;
+  font-weight:700;
+  color:#4f685a;
+  line-height:1.35
+}
+.break-music-panel {
+  margin-top:0;
+  margin-bottom:16px;
+  background:#fff9ef;
+  border-color:#eed7b4
+}
+.break-music-panel .timer-music-track label {
+  color:#7c4d19
+}
+
 @media(max-width:640px) {
   .timer-breakdown-strip { grid-template-columns:1fr }
   .journal-questions-grid { grid-template-columns:1fr }

@@ -61,7 +61,7 @@
         <button class="tab" type="button" data-tab="library">📚 Đọc truyện</button>
         <button class="tab" type="button" data-tab="wardrobe">👕 Tủ đồ Cà Chua</button>
         <button class="tab" type="button" data-tab="agreement">🤝 Quà cả nhà</button>
-        <button id="loadDemoMobile" class="tab" type="button">✨ Thử bài mẫu</button>
+        <button id="loadDemoMobile" class="tab" type="button">✨ Nạp dữ liệu mẫu</button>
       </nav>
     </header>
 
@@ -217,17 +217,16 @@
           <div class="timer-music-panel">
             <div class="timer-music-row">
               <div class="timer-music-track">
-                <label for="musicTrackSelect">🎵 Chọn nhạc nhẹ nhàng:</label>
-                <select id="musicTrackSelect">
-                  <option value="stream">🌊 Suối mát êm dịu</option>
-                  <option value="rain">🌧️ Piano mưa nhẹ</option>
-                  <option value="stars">✨ Sao đêm thư giãn</option>
-                  <option value="chime">🎐 Chuông gió yên bình</option>
-                </select>
+                <label for="musicTrackSelect">🎵 Nhạc học (chậm, êm dịu):</label>
+                <div class="music-picker-line">
+                  <select id="musicTrackSelect"></select>
+                  <button id="musicPlayPauseBtn" class="button button-quiet button-small music-play-btn" type="button" aria-pressed="false" title="Nghe hoặc tạm dừng nhạc học">▶</button>
+                  <button id="musicRandomBtn" class="button button-quiet button-small" type="button" title="Chọn ngẫu nhiên bài nhạc học khác">🎲 Ngẫu nhiên</button>
+                </div>
+                <p id="musicOriginBadge" class="music-origin-badge"></p>
               </div>
               <div class="timer-quick-actions">
                 <button id="musicToggle" class="button button-quiet button-small music-toggle" type="button" aria-pressed="true">♫ Nhạc học: Bật</button>
-                <button id="musicPreview" class="button button-quiet button-small" type="button">▶ Nghe thử</button>
               </div>
             </div>
             <div class="music-volume">
@@ -320,6 +319,27 @@
             <span id="breakPhaseBadge" class="eyebrow">ĐỒNG HỒ NGHỈ</span>
             <strong id="breakClockDisplay">05:00</strong>
             <button id="startBreakNowBtn" class="button button-quiet button-small hidden" type="button">☕ Nghỉ 5 phút ngay</button>
+          </div>
+        </div>
+
+        <div class="timer-music-panel break-music-panel">
+          <div class="timer-music-row">
+            <div class="timer-music-track">
+              <label for="breakMusicTrackSelect">🎶 Nhạc giờ nghỉ &amp; tập thể dục (vui tươi):</label>
+              <div class="music-picker-line">
+                <select id="breakMusicTrackSelect"></select>
+                <button id="breakMusicPlayPauseBtn" class="button button-quiet button-small music-play-btn" type="button" aria-pressed="false" title="Nghe hoặc tạm dừng nhạc nghỉ">▶</button>
+                <button id="breakMusicRandomBtn" class="button button-quiet button-small" type="button" title="Chọn ngẫu nhiên bài nhạc nghỉ khác">🎲 Ngẫu nhiên</button>
+              </div>
+              <p id="breakMusicOriginBadge" class="music-origin-badge"></p>
+            </div>
+            <div class="timer-quick-actions">
+              <button id="breakMusicToggle" class="button button-quiet button-small music-toggle" type="button" aria-pressed="true">♫ Nhạc nghỉ: Bật</button>
+            </div>
+          </div>
+          <div class="music-volume">
+            <label for="breakMusicVolume">🔊 Âm lượng: <output id="breakMusicVolumeValue" for="breakMusicVolume">70%</output></label>
+            <input id="breakMusicVolume" type="range" min="0" max="100" value="70" step="5">
           </div>
         </div>
 
@@ -655,7 +675,7 @@
       </section>
     </main>
 
-    <footer class="site-footer"><span>Porodomo · Góc học tập tự lập cùng Cà Chua</span><span>Dữ liệu lưu riêng từng bé trên thiết bị này.</span><button id="loadDemo" type="button" class="footer-link">Thử với bài mẫu</button></footer>
+    <footer class="site-footer"><span>Porodomo · Góc học tập tự lập cùng Cà Chua</span><span>Dữ liệu lưu riêng từng bé trên thiết bị này.</span><button id="loadDemo" type="button" class="footer-link">✨ Nạp dữ liệu mẫu đầy đủ</button></footer>
   </div>
 
   <!-- Modal Chuẩn bị riêng cho từng môn/bài khi nhấn Học ngay thôi -->

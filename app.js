@@ -237,12 +237,196 @@ const validUrl = (s) => { if (!s) return true; try { return ['http:', 'https:'].
 
 const RECALL_BEFORE_BREAK_END_MS = 15 * 1000;
 const RECALL_REPEAT_MS = 20 * 1000;
-const FOCUS_MUSIC_TRACKS = {
-  stream: { label: '🌊 Suối mát êm dịu', wave: 'sine', notes: [261.63, 329.63, 392.00, 493.88, 440.00, 392.00, 329.63, 293.66], tempoMs: 760 },
-  rain: { label: '🌧️ Piano mưa nhẹ', wave: 'triangle', notes: [329.63, 392.00, 440.00, 523.25, 493.88, 392.00, 349.23, 329.63], tempoMs: 820 },
-  stars: { label: '✨ Sao đêm thư giãn', wave: 'sine', notes: [392.00, 493.88, 587.33, 659.25, 587.33, 493.88, 440.00, 392.00], tempoMs: 860 },
-  chime: { label: '🎐 Chuông gió yên bình', wave: 'sine', notes: [523.25, 659.25, 783.99, 659.25, 587.33, 659.25, 523.25, 440.00], tempoMs: 700 }
+/* Nguồn nhạc thuần Web Audio API — chỉ dùng giai điệu cổ điển đã hết bản quyền (public domain) hoặc giai điệu tự sáng tác riêng cho Porodomo. */
+const MUSIC_ORIGIN_LABELS = {
+  public_domain: '📜 Nhạc cổ điển – đã hết bản quyền',
+  original: '✨ Nhạc Porodomo tự sáng tác'
 };
+const LEGACY_MUSIC_MAP = {
+  stream: 'twinkle',
+  rain: 'lullaby',
+  stars: 'calm_lake',
+  chime: 'drifting_clouds'
+};
+const MUSIC_TRACKS = {
+  /* NHẠC HỌC (60–75 BPM, êm dịu) */
+  twinkle: {
+    id: 'twinkle',
+    mode: 'focus',
+    label: '✨ Hộp nhạc lấp lánh (Twinkle)',
+    bpm: 68,
+    origin: 'public_domain',
+    originDetail: 'Dân ca Pháp “Ah! vous dirai-je, maman” (1761) — hết bản quyền',
+    wave: 'sine',
+    melody: [
+      [523.25, 1], [523.25, 1], [783.99, 1], [783.99, 1], [880.00, 1], [880.00, 1], [783.99, 2],
+      [698.46, 1], [698.46, 1], [659.25, 1], [659.25, 1], [587.33, 1], [587.33, 1], [523.25, 2],
+      [783.99, 1], [783.99, 1], [698.46, 1], [698.46, 1], [659.25, 1], [659.25, 1], [587.33, 2],
+      [783.99, 1], [783.99, 1], [698.46, 1], [698.46, 1], [659.25, 1], [659.25, 1], [587.33, 2],
+      [523.25, 1], [523.25, 1], [783.99, 1], [783.99, 1], [880.00, 1], [880.00, 1], [783.99, 2],
+      [698.46, 1], [698.46, 1], [659.25, 1], [659.25, 1], [587.33, 1], [587.33, 1], [523.25, 2]
+    ],
+    chords: [
+      [261.63, 329.63, 392.00], [261.63, 349.23, 440.00], [261.63, 329.63, 392.00], [246.94, 293.66, 392.00],
+      [261.63, 329.63, 392.00], [261.63, 349.23, 440.00], [261.63, 329.63, 392.00], [246.94, 293.66, 392.00],
+      [261.63, 329.63, 392.00], [261.63, 349.23, 440.00], [261.63, 329.63, 392.00], [246.94, 293.66, 392.00]
+    ],
+    chordBeats: 4
+  },
+  lullaby: {
+    id: 'lullaby',
+    mode: 'focus',
+    label: '🌙 Ru ngủ êm đềm (Brahms Lullaby)',
+    bpm: 64,
+    origin: 'public_domain',
+    originDetail: 'Johannes Brahms — Wiegenlied Op. 49 No. 4 (1868) — hết bản quyền',
+    wave: 'sine',
+    melody: [
+      [659.25, 0.5], [659.25, 0.5],
+      [783.99, 2], [659.25, 0.5], [659.25, 0.5],
+      [783.99, 2], [659.25, 0.5], [783.99, 0.5],
+      [1046.50, 1], [987.77, 1.5], [880.00, 0.5],
+      [880.00, 1], [783.99, 1], [587.33, 0.5], [659.25, 0.5],
+      [698.46, 1], [587.33, 1], [587.33, 0.5], [659.25, 0.5],
+      [698.46, 2], [587.33, 0.5], [698.46, 0.5],
+      [987.77, 0.5], [880.00, 0.5], [783.99, 1], [987.77, 1],
+      [1046.50, 2], [523.25, 0.5], [523.25, 0.5],
+      [1046.50, 2], [880.00, 0.5], [698.46, 0.5],
+      [783.99, 2], [659.25, 0.5], [523.25, 0.5],
+      [698.46, 1], [783.99, 1], [880.00, 1],
+      [783.99, 2], [523.25, 0.5], [523.25, 0.5],
+      [1046.50, 2], [880.00, 0.5], [698.46, 0.5],
+      [783.99, 2], [659.25, 0.5], [523.25, 0.5],
+      [698.46, 1], [659.25, 1], [587.33, 1],
+      [523.25, 2]
+    ],
+    chords: [
+      [261.63, 329.63, 392.00], [261.63, 329.63, 392.00], [261.63, 329.63, 392.00], [261.63, 349.23, 440.00],
+      [246.94, 293.66, 392.00], [246.94, 293.66, 392.00], [246.94, 349.23, 392.00], [246.94, 293.66, 392.00],
+      [261.63, 329.63, 392.00], [261.63, 349.23, 440.00], [261.63, 329.63, 392.00], [261.63, 349.23, 440.00],
+      [261.63, 329.63, 392.00], [261.63, 349.23, 440.00], [261.63, 329.63, 392.00], [261.63, 329.63, 392.00]
+    ],
+    chordBeats: 3,
+    chordOffsetBeats: 1
+  },
+  calm_lake: {
+    id: 'calm_lake',
+    mode: 'focus',
+    label: '🪷 Mặt hồ yên (Ngũ cung)',
+    bpm: 62,
+    origin: 'original',
+    originDetail: 'Giai điệu ngũ cung chậm rãi sáng tác riêng cho Porodomo',
+    wave: 'sine',
+    melody: [
+      [523.25, 1.5], [659.25, 0.5], [783.99, 2],
+      [880.00, 1], [783.99, 1], [659.25, 2],
+      [587.33, 1.5], [659.25, 0.5], [523.25, 2],
+      [392.00, 1], [440.00, 1], [523.25, 2],
+      [659.25, 1], [783.99, 1], [880.00, 1.5], [1046.50, 0.5],
+      [880.00, 1], [783.99, 1], [659.25, 2],
+      [587.33, 1], [659.25, 1], [523.25, 1], [440.00, 1],
+      [392.00, 2], [523.25, 2]
+    ],
+    chords: [
+      [261.63, 329.63, 392.00], [220.00, 329.63, 392.00], [293.66, 392.00, 440.00], [261.63, 329.63, 392.00],
+      [220.00, 261.63, 392.00], [261.63, 329.63, 392.00], [293.66, 349.23, 440.00], [261.63, 329.63, 392.00]
+    ],
+    chordBeats: 4
+  },
+  drifting_clouds: {
+    id: 'drifting_clouds',
+    mode: 'focus',
+    label: '☁️ Mây trôi (Arpeggio)',
+    bpm: 72,
+    origin: 'original',
+    originDetail: 'Giai điệu arpeggio nhẹ nhàng sáng tác riêng cho Porodomo',
+    wave: 'triangle',
+    melody: [
+      [523.25, 1], [659.25, 1], [783.99, 1], [987.77, 1],
+      [783.99, 1], [659.25, 1], [587.33, 2],
+      [440.00, 1], [523.25, 1], [659.25, 1], [783.99, 1],
+      [659.25, 1], [523.25, 1], [587.33, 2],
+      [349.23, 1], [440.00, 1], [523.25, 1], [659.25, 1],
+      [523.25, 1], [440.00, 1], [392.00, 2],
+      [392.00, 1], [493.88, 1], [587.33, 1], [783.99, 1],
+      [659.25, 1], [587.33, 1], [523.25, 2]
+    ],
+    chords: [
+      [261.63, 329.63, 493.88], [261.63, 329.63, 392.00], [220.00, 261.63, 392.00], [220.00, 293.66, 392.00],
+      [174.61, 261.63, 329.63], [196.00, 293.66, 392.00], [196.00, 246.94, 392.00], [261.63, 329.63, 392.00]
+    ],
+    chordBeats: 4
+  },
+  /* NHẠC NGHỈ / TẬP THỂ DỤC (100–115 BPM, vui tươi) */
+  ode_to_joy: {
+    id: 'ode_to_joy',
+    mode: 'break',
+    label: '🎵 Ode to Joy (Beethoven)',
+    bpm: 108,
+    origin: 'public_domain',
+    originDetail: 'Ludwig van Beethoven — Giao hưởng số 9 (1824) — hết bản quyền',
+    wave: 'triangle',
+    melody: [
+      [659.25, 1], [659.25, 1], [698.46, 1], [783.99, 1],
+      [783.99, 1], [698.46, 1], [659.25, 1], [587.33, 1],
+      [523.25, 1], [523.25, 1], [587.33, 1], [659.25, 1],
+      [659.25, 1.5], [587.33, 0.5], [587.33, 2],
+      [659.25, 1], [659.25, 1], [698.46, 1], [783.99, 1],
+      [783.99, 1], [698.46, 1], [659.25, 1], [587.33, 1],
+      [523.25, 1], [523.25, 1], [587.33, 1], [659.25, 1],
+      [587.33, 1.5], [523.25, 0.5], [523.25, 2],
+      [587.33, 1], [587.33, 1], [659.25, 1], [523.25, 1],
+      [587.33, 1], [659.25, 0.5], [698.46, 0.5], [659.25, 1], [523.25, 1],
+      [587.33, 1], [659.25, 0.5], [698.46, 0.5], [659.25, 1], [587.33, 1],
+      [523.25, 1], [587.33, 1], [392.00, 2],
+      [659.25, 1], [659.25, 1], [698.46, 1], [783.99, 1],
+      [783.99, 1], [698.46, 1], [659.25, 1], [587.33, 1],
+      [523.25, 1], [523.25, 1], [587.33, 1], [659.25, 1],
+      [587.33, 1.5], [523.25, 0.5], [523.25, 2]
+    ],
+    chords: [
+      [261.63, 329.63, 392.00], [246.94, 293.66, 392.00], [261.63, 329.63, 392.00], [246.94, 293.66, 392.00],
+      [261.63, 329.63, 392.00], [246.94, 293.66, 392.00], [261.63, 329.63, 392.00], [246.94, 293.66, 392.00],
+      [246.94, 293.66, 392.00], [261.63, 329.63, 392.00], [246.94, 293.66, 392.00], [261.63, 293.66, 392.00],
+      [261.63, 329.63, 392.00], [246.94, 293.66, 392.00], [261.63, 329.63, 392.00], [261.63, 329.63, 392.00]
+    ],
+    chordBeats: 4
+  },
+  tomato_dance: {
+    id: 'tomato_dance',
+    mode: 'break',
+    label: '🍅 Cà Chua nhảy múa',
+    bpm: 112,
+    origin: 'original',
+    originDetail: 'Giai điệu vui tươi sáng tác riêng cho giờ nghỉ Porodomo',
+    wave: 'triangle',
+    melody: [
+      [523.25, 0.5], [659.25, 0.5], [783.99, 1], [783.99, 0.5], [880.00, 0.5], [783.99, 1],
+      [698.46, 0.5], [659.25, 0.5], [587.33, 1], [659.25, 1], [523.25, 1],
+      [587.33, 0.5], [659.25, 0.5], [698.46, 1], [880.00, 1], [783.99, 1],
+      [659.25, 0.5], [587.33, 0.5], [523.25, 3],
+      [783.99, 0.5], [880.00, 0.5], [1046.50, 1], [880.00, 1], [783.99, 1],
+      [698.46, 0.5], [783.99, 0.5], [880.00, 1], [698.46, 1], [659.25, 1],
+      [587.33, 0.5], [659.25, 0.5], [698.46, 1], [783.99, 1], [587.33, 1],
+      [523.25, 1], [659.25, 1], [523.25, 2]
+    ],
+    chords: [
+      [261.63, 329.63, 392.00], [261.63, 349.23, 440.00], [246.94, 293.66, 392.00], [261.63, 329.63, 392.00],
+      [261.63, 329.63, 392.00], [261.63, 349.23, 440.00], [246.94, 293.66, 392.00], [261.63, 329.63, 392.00]
+    ],
+    chordBeats: 4
+  }
+};
+const FOCUS_MUSIC_TRACKS = MUSIC_TRACKS;
+function musicTracksForMode(mode = 'focus') {
+  return Object.values(MUSIC_TRACKS).filter((track) => track.mode === mode);
+}
+function resolveMusicTrackId(rawId, mode = 'focus') {
+  const mapped = LEGACY_MUSIC_MAP[rawId] || rawId;
+  const candidate = MUSIC_TRACKS[mapped];
+  if (candidate && candidate.mode === mode) return candidate.id;
+  return mode === 'break' ? 'ode_to_joy' : 'twinkle';
+}
 const EYE_EXERCISES = [
   { id: 'blink', title: 'Bước 1 · Chớp mắt nhẹ 10 lần', detail: 'Nhắm mở mắt thật nhẹ nhàng để làm dịu và giữ ẩm cho mắt sau giờ học.' },
   { id: 'lr', title: 'Bước 2 · Đảo mắt Trái ↔ Phải theo chấm cam', detail: 'Giữ đầu thẳng, chỉ đưa mắt nhìn theo chấm cam di chuyển qua lại từ trái sang phải.' },
@@ -327,7 +511,7 @@ function defaultFamilyAgreement() {
   };
 }
 
-function freshState() { return { tasks: [], daily: { date: todayISO(), sources: [], sourceStatus: {}, materials: [], prepBasics: [], effort: '', parentAlerts: [], journal: { mood: '', entry: '', updatedAt: null }, tomorrowPrep: { checkedSubjects: [], teacherNote: '' }, rewardOutcome: null, praisedMilestones: [], studyStartedAt: null, finishedAt: null }, rewards: { days: [], coins: 0, outfit: 'plain', items: [], claimed: [] }, tomatoPoints: 0, praiseCounters: { sources_complete: 0, first_task: 0, focus_25m: 0, return_on_time: 0, all_done_before_2130: 0 }, familyAgreement: defaultFamilyAgreement(), timetable: defaultTimetable(), libraryRead: [], journals: [], rewardRules: '', parentNotify: { telegramToken: '', telegramChatId: '', webhookUrl: '' }, studySettings: { focusMinutes: null, breakMinutes: null, sourceLabels: {}, enabledSources: null }, musicEnabled: true, musicTrack: 'stream', musicVolume: 70, timer: { phase: 'idle', endAt: null, breakEndedAt: null, taskId: null, remainingMs: 0, resumePhase: null, focusStartedAt: null, recallCount: 0, lastRecallAt: null, parentNotifiedAt: null } }; }
+function freshState() { return { tasks: [], daily: { date: todayISO(), sources: [], sourceStatus: {}, materials: [], prepBasics: [], effort: '', parentAlerts: [], journal: { mood: '', entry: '', updatedAt: null }, tomorrowPrep: { checkedSubjects: [], teacherNote: '' }, rewardOutcome: null, praisedMilestones: [], studyStartedAt: null, finishedAt: null }, rewards: { days: [], coins: 0, outfit: 'plain', items: [], claimed: [] }, tomatoPoints: 0, praiseCounters: { sources_complete: 0, first_task: 0, focus_25m: 0, return_on_time: 0, all_done_before_2130: 0 }, familyAgreement: defaultFamilyAgreement(), timetable: defaultTimetable(), libraryRead: [], journals: [], rewardRules: '', parentNotify: { telegramToken: '', telegramChatId: '', webhookUrl: '' }, studySettings: { focusMinutes: null, breakMinutes: null, sourceLabels: {}, enabledSources: null }, musicEnabled: true, musicTrack: 'twinkle', breakMusicTrack: 'ode_to_joy', musicVolume: 70, timer: { phase: 'idle', endAt: null, breakEndedAt: null, taskId: null, remainingMs: 0, resumePhase: null, focusStartedAt: null, recallCount: 0, lastRecallAt: null, parentNotifiedAt: null } }; }
 function normalizeState(data) {
   if (!data || typeof data !== 'object') return freshState();
   const base = freshState();
@@ -380,7 +564,8 @@ function normalizeState(data) {
     };
   }
   base.musicEnabled = data.musicEnabled !== false;
-  base.musicTrack = FOCUS_MUSIC_TRACKS[data.musicTrack] ? data.musicTrack : 'stream';
+  base.musicTrack = resolveMusicTrackId(data.musicTrack, 'focus');
+  base.breakMusicTrack = resolveMusicTrackId(data.breakMusicTrack, 'break');
   base.musicVolume = Number.isFinite(Number(data.musicVolume)) ? Math.max(0, Math.min(100, Number(data.musicVolume))) : 70;
   if (data.timetable && typeof data.timetable === 'object') {
     const tt = defaultTimetable();
@@ -541,8 +726,11 @@ let breakActivityTick = 0;
 let stageMountedOnce = false;
 let toastTimer = null;
 let audioContext = null;
-let musicHandle = null;
-let musicMode = null;
+let userHasInteracted = false;
+let musicPreviewTrackId = null;
+let musicEngine = null;
+let musicDuckTimer = null;
+let musicDuckUntil = 0;
 let musicStep = 0;
 let breakWarningForEndAt = null;
 let greetingVoiceTimer = null;
@@ -992,6 +1180,7 @@ function speakVietnamese(text, manual = false, buttonEl = null) {
       message.onend = clearBtn;
       message.onerror = clearBtn;
     }
+    duckBackgroundMusic(2000);
     synth.speak(message);
   } catch {
     if (buttonEl) buttonEl.classList.remove('is-speaking');
@@ -1233,11 +1422,8 @@ function closeAllOpenDialogs() {
   });
 }
 function stopFocusMusicImmediate() {
-  if (musicHandle) {
-    clearInterval(musicHandle);
-    musicHandle = null;
-  }
-  musicMode = null;
+  musicPreviewTrackId = null;
+  stopMusicEngine(0.15);
 }
 function resetTransientSessionState() {
   captureAbortController?.abort();
@@ -1265,6 +1451,8 @@ function resetTransientSessionState() {
   wheelRotation = 0;
   wheelSpinning = false;
   stageMountedOnce = false;
+  musicPreviewTrackId = null;
+  stopMusicEngine(0.2);
   breakActivityPlaying = false;
   exerciseStepIndex = 0;
   exerciseRemainingSec = EXERCISE_TOTAL_SEC;
@@ -1847,7 +2035,7 @@ function renderSummary() {
   nextBtn.disabled = false;
   nextBtn.classList.toggle('button-locked', missing > 0);
   nextBtn.setAttribute('aria-disabled', String(missing > 0));
-  ['priority', 'timer'].forEach((tab) => { const button = $(`.tab[data-tab="${tab}"]`); if (!button) return; button.disabled = false; button.classList.toggle('tab-locked', missing > 0); button.setAttribute('aria-disabled', String(missing > 0)); });
+  updateTabLocks();
   if ($('#sourceDetailDialog').open) renderSourceDetail();
 }
 function renderSourceDetail() {
@@ -3202,7 +3390,7 @@ function saveFamilyAgreement() {
   render();
   toast('🤝 Cả nhà đã thống nhất & lưu thỏa thuận khen thưởng!');
 }
-function render() { ensureToday(); renderHeaderProfile(); renderTodayStars(); renderHeroTomato(); renderStats(); renderSources(); renderMaterials(); renderTasks(); renderSummary(); renderPriority(); renderPrep(); renderParent(); renderRewards(); renderLibrary(); renderGmailStatus(); renderTimer(); renderBreakScreen(); renderJournal(); renderRewardScreen(); renderAgreementScreen(); if ($('#timetableDialog')?.open) renderTimetableDialog(); renderCompanion(); syncLittleKidVoiceButtons(); if (!$('#profilePickerOverlay')?.classList.contains('hidden')) renderProfilePicker(); }
+function render() { ensureToday(); if (currentTab === 'break' && !isBreakUnlocked()) currentTab = 'summary'; renderHeaderProfile(); renderTodayStars(); renderHeroTomato(); renderStats(); renderSources(); renderMaterials(); renderTasks(); renderSummary(); renderPriority(); renderPrep(); renderParent(); renderRewards(); renderLibrary(); renderGmailStatus(); renderTimer(); renderBreakScreen(); renderJournal(); renderRewardScreen(); renderAgreementScreen(); if ($('#timetableDialog')?.open) renderTimetableDialog(); updateTabLocks(); renderCompanion(); syncLittleKidVoiceButtons(); if (!$('#profilePickerOverlay')?.classList.contains('hidden')) renderProfilePicker(); }
 
 function openTaskDialog(task = null, suggestedSource = 'sheet', draft = null) {
   captureDraft = draft;
@@ -3409,11 +3597,50 @@ function toggleMoreMenu() {
   $('#moreButton')?.setAttribute('aria-expanded', String(!closed));
   $('#headerMenuBtn')?.setAttribute('aria-expanded', String(!closed));
 }
+function isBreakUnlocked() {
+  const t = state.timer || {};
+  if (['focus', 'break', 'ready', 'paused'].includes(t.phase)) return true;
+  const today = todayISO();
+  if (state.daily?.date === today && state.daily?.studyStartedAt) return true;
+  return state.tasks.some((task) => (Number(task.studyMsByDay?.[today]) || 0) > 0 || (task.done && completedDay(task) === today));
+}
+function updateTabLocks() {
+  const missingSources = activeSourceGroups().filter((group) => !sourceResolved(group)).length;
+  const timerLocked = missingSources > 0 && state.timer.phase === 'idle';
+  const breakLocked = !isBreakUnlocked();
+  const priorityBtn = $('.tab[data-tab="priority"]');
+  if (priorityBtn) {
+    priorityBtn.disabled = false;
+    priorityBtn.classList.toggle('tab-locked', missingSources > 0);
+    priorityBtn.setAttribute('aria-disabled', String(missingSources > 0));
+  }
+  const timerBtn = $('.tab[data-tab="timer"]');
+  if (timerBtn) {
+    timerBtn.disabled = false;
+    timerBtn.classList.toggle('tab-locked', timerLocked);
+    timerBtn.setAttribute('aria-disabled', String(timerLocked));
+  }
+  const breakBtn = $('.tab[data-tab="break"]');
+  if (breakBtn) {
+    breakBtn.disabled = false;
+    breakBtn.classList.toggle('tab-locked', breakLocked);
+    breakBtn.setAttribute('aria-disabled', String(breakLocked));
+  }
+}
 function setTab(tab) {
   if (tab === 'prep') {
     tab = 'priority';
   }
   if (['priority', 'timer'].includes(tab) && !sourcesResolved() && !(tab === 'timer' && state.timer.phase !== 'idle')) { toast(`Ồ! Mình xem đủ ${activeSourceGroups().length} nơi giao bài ở Màn 1 trước nhé!`, { mood: 'surprised' }); return; }
+  if (tab === 'break' && !isBreakUnlocked()) {
+    toast(
+      sourcesResolved()
+        ? '🍅 Con chưa bắt đầu học bài nào hôm nay! Hãy chọn bài và bấm Bắt đầu học ở Màn 2 hoặc Màn 3 trước khi giải lao nhé!'
+        : '🍅 Con chưa học bài hôm nay! Xem đủ nơi giao bài ở Màn 1 rồi bắt đầu học trước khi giải lao nhé!',
+      { mood: 'surprised' }
+    );
+    return;
+  }
   currentTab = tab;
   $$('.tab[data-tab]').forEach((button) => { const active = button.dataset.tab === tab; button.classList.toggle('active', active); if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current'); });
   $('#todayPanel').classList.add('hidden');
@@ -3438,75 +3665,350 @@ function setTab(tab) {
   if (window.scrollTo) window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
-function unlockAudio() { try { audioContext ||= new (window.AudioContext || window.webkitAudioContext)(); audioContext.resume?.(); } catch { /* Âm thanh là tùy chọn. */ } }
-function playFocusNote() {
-  if (!audioContext || state.musicVolume <= 0) return;
+function ensureAudioContext({ fromGesture = false } = {}) {
   try {
-    const track = FOCUS_MUSIC_TRACKS[state.musicTrack] || FOCUS_MUSIC_TRACKS.stream;
-    const now = audioContext.currentTime;
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-    oscillator.type = track.wave || 'sine';
-    oscillator.frequency.value = track.notes[musicStep++ % track.notes.length];
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.16 * state.musicVolume / 100, now + 0.08);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.68);
-    oscillator.connect(gain).connect(audioContext.destination);
-    oscillator.start(now);
-    oscillator.stop(now + 0.7);
-  } catch { /* Trình duyệt vẫn có thể hiện hình khi không phát được nhạc. */ }
+    if (!audioContext) {
+      if (!fromGesture && !userHasInteracted) return null;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      audioContext = new AudioCtx();
+    }
+    if (fromGesture && audioContext.state === 'suspended') {
+      audioContext.resume?.().then(() => { syncFocusMusic(); }).catch(() => {});
+    }
+    if (fromGesture && !audioContext._iosUnlocked) {
+      audioContext._iosUnlocked = true;
+      const silentBuf = audioContext.createBuffer(1, 1, 22050);
+      const src = audioContext.createBufferSource();
+      src.buffer = silentBuf;
+      src.connect(audioContext.destination);
+      src.start(0);
+    }
+    return audioContext;
+  } catch {
+    return null;
+  }
+}
+function unlockAudio() {
+  userHasInteracted = true;
+  return ensureAudioContext({ fromGesture: true });
+}
+function musicVolumeScalar() {
+  return (Math.max(0, Math.min(100, Number(state.musicVolume) || 0)) / 100) * 0.32;
+}
+function createReverbImpulse(ctx, seconds = 1.45, decay = 2.8) {
+  const rate = ctx.sampleRate || 44100;
+  const length = Math.max(1, Math.floor(rate * seconds));
+  const impulse = ctx.createBuffer(2, length, rate);
+  for (let ch = 0; ch < 2; ch++) {
+    const data = impulse.getChannelData(ch);
+    let lp = 0;
+    for (let i = 0; i < length; i++) {
+      const env = Math.pow(1 - i / length, decay);
+      const white = (Math.random() * 2 - 1) * env;
+      lp = lp * 0.68 + white * 0.32;
+      data[i] = lp;
+    }
+  }
+  return impulse;
+}
+function ensureMusicBus(ctx) {
+  if (!ctx) return null;
+  if (musicEngine && musicEngine.ctx === ctx) {
+    musicEngine.masterGain.gain.setTargetAtTime(musicVolumeScalar(), ctx.currentTime, 0.04);
+    return musicEngine;
+  }
+  const masterGain = ctx.createGain();
+  masterGain.gain.setValueAtTime(musicVolumeScalar(), ctx.currentTime);
+  masterGain.connect(ctx.destination);
+
+  const duckGain = ctx.createGain();
+  duckGain.gain.setValueAtTime(1.0, ctx.currentTime);
+  duckGain.connect(masterGain);
+
+  const toneBus = ctx.createGain();
+  toneBus.gain.setValueAtTime(1.0, ctx.currentTime);
+
+  const dryGain = ctx.createGain();
+  dryGain.gain.setValueAtTime(0.76, ctx.currentTime);
+  toneBus.connect(dryGain);
+  dryGain.connect(duckGain);
+
+  let wetGain = null;
+  let convolver = null;
+  try {
+    convolver = ctx.createConvolver();
+    convolver.buffer = createReverbImpulse(ctx, 1.45, 2.8);
+    wetGain = ctx.createGain();
+    wetGain.gain.setValueAtTime(0.28, ctx.currentTime);
+    toneBus.connect(wetGain);
+    wetGain.connect(convolver);
+    convolver.connect(duckGain);
+  } catch { /* Dùng đường âm thanh trực tiếp nếu thiếu ConvolverNode. */ }
+
+  musicEngine = {
+    ctx,
+    masterGain,
+    duckGain,
+    toneBus,
+    dryGain,
+    wetGain,
+    convolver,
+    activeSession: null
+  };
+  return musicEngine;
+}
+function duckBackgroundMusic(durationMs = 2000) {
+  const ctx = audioContext;
+  if (!ctx || !musicEngine?.duckGain) return;
+  try {
+    const now = ctx.currentTime;
+    const duckParam = musicEngine.duckGain.gain;
+    duckParam.cancelScheduledValues(now);
+    duckParam.setValueAtTime(duckParam.value, now);
+    duckParam.linearRampToValueAtTime(0.3, now + 0.08);
+    musicDuckUntil = Math.max(musicDuckUntil, Date.now() + durationMs);
+    clearTimeout(musicDuckTimer);
+    musicDuckTimer = setTimeout(() => {
+      if (!audioContext || !musicEngine?.duckGain) return;
+      const restoreAt = audioContext.currentTime;
+      const g = musicEngine.duckGain.gain;
+      g.cancelScheduledValues(restoreAt);
+      g.setValueAtTime(g.value, restoreAt);
+      g.linearRampToValueAtTime(1.0, restoreAt + 0.45);
+    }, Math.max(120, musicDuckUntil - Date.now()));
+  } catch { /* Bỏ qua nếu thiết bị chưa sẵn sàng. */ }
+}
+function scheduleMusicBoxNote(ctx, targetNode, freq, startTime, durationSec, isFocus, wave, sessionNodes) {
+  if (!freq || freq <= 0) return;
+  try {
+    const attack = isFocus ? 0.032 : 0.016;
+    const peak = isFocus ? 0.30 : 0.34;
+    const release = isFocus
+      ? Math.min(1.65, Math.max(0.75, durationSec * 1.4))
+      : Math.min(0.85, Math.max(0.42, durationSec * 1.2));
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(isFocus ? 2350 : 3200, startTime);
+
+    const noteGain = ctx.createGain();
+    noteGain.gain.setValueAtTime(0.0001, startTime);
+    noteGain.gain.linearRampToValueAtTime(peak, startTime + attack);
+    noteGain.gain.exponentialRampToValueAtTime(0.0001, startTime + release);
+
+    const osc1 = ctx.createOscillator();
+    osc1.type = wave || 'sine';
+    osc1.frequency.setValueAtTime(freq, startTime);
+
+    const overtoneGain = ctx.createGain();
+    overtoneGain.gain.setValueAtTime(isFocus ? 0.14 : 0.18, startTime);
+    const osc2 = ctx.createOscillator();
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(freq * 2, startTime);
+
+    osc1.connect(filter);
+    osc2.connect(overtoneGain);
+    overtoneGain.connect(filter);
+    filter.connect(noteGain);
+    noteGain.connect(targetNode);
+
+    const record = { osc1, osc2, noteGain, startTime };
+    sessionNodes?.add(record);
+    osc1.onended = () => {
+      sessionNodes?.delete(record);
+      try { osc1.disconnect(); osc2.disconnect(); overtoneGain.disconnect(); filter.disconnect(); noteGain.disconnect(); } catch { /* ignore */ }
+    };
+    const stopAt = startTime + release + 0.03;
+    osc1.start(startTime);
+    osc2.start(startTime);
+    osc1.stop(stopAt);
+    osc2.stop(stopAt);
+  } catch { /* ignore */ }
+}
+function scheduleChordPad(ctx, targetNode, chordFreqs, startTime, durationSec, isFocus, sessionNodes) {
+  if (!Array.isArray(chordFreqs) || !chordFreqs.length) return;
+  try {
+    const attack = isFocus ? 0.22 : 0.08;
+    const peak = isFocus ? 0.052 : 0.068;
+    const stopAt = startTime + Math.max(0.55, durationSec * 0.96);
+    chordFreqs.forEach((freq) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, startTime);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(peak, startTime + attack);
+      gain.gain.exponentialRampToValueAtTime(0.0001, stopAt);
+      osc.connect(gain);
+      gain.connect(targetNode);
+      const record = { osc1: osc, noteGain: gain, startTime };
+      sessionNodes?.add(record);
+      osc.onended = () => {
+        sessionNodes?.delete(record);
+        try { osc.disconnect(); gain.disconnect(); } catch { /* ignore */ }
+      };
+      osc.start(startTime);
+      osc.stop(stopAt + 0.02);
+    });
+  } catch { /* ignore */ }
+}
+function cancelFutureSessionNodes(session, cutoffTime) {
+  if (!session?.nodes) return;
+  session.nodes.forEach((rec) => {
+    if (rec.startTime > cutoffTime) {
+      try {
+        rec.osc1?.stop?.(cutoffTime);
+        rec.osc2?.stop?.(cutoffTime);
+        rec.noteGain?.gain?.setValueAtTime(0.0001, cutoffTime);
+      } catch { /* ignore */ }
+      session.nodes.delete(rec);
+    }
+  });
+}
+function runSessionSchedulerTick(session) {
+  const ctx = audioContext;
+  if (!ctx || !session || session.stopped || musicEngine?.activeSession !== session) return;
+  if (ctx.state !== 'running') return;
+  const track = MUSIC_TRACKS[session.trackId];
+  if (!track) return;
+  const now = ctx.currentTime;
+  const beatSec = 60 / track.bpm;
+  const isFocus = track.mode === 'focus';
+  const lookAhead = 0.28;
+
+  if (session.nextMelodyTime < now - 0.14) {
+    session.nextMelodyTime = now + 0.04;
+    session.nextChordTime = now + 0.04;
+  }
+  while (session.nextMelodyTime < now + lookAhead) {
+    const [freq, beats] = track.melody[session.melodyIdx % track.melody.length];
+    const durSec = Math.max(0.12, beats * beatSec);
+    scheduleMusicBoxNote(ctx, session.gainNode, freq, session.nextMelodyTime, durSec, isFocus, track.wave, session.nodes);
+    session.nextMelodyTime += durSec;
+    session.melodyIdx = (session.melodyIdx + 1) % track.melody.length;
+  }
+  const chordList = track.chords || [];
+  if (chordList.length) {
+    const chordDurSec = (track.chordBeats || 4) * beatSec;
+    while (session.nextChordTime < now + lookAhead) {
+      const chord = chordList[session.chordIdx % chordList.length];
+      scheduleChordPad(ctx, session.gainNode, chord, session.nextChordTime, chordDurSec, isFocus, session.nodes);
+      session.nextChordTime += chordDurSec;
+      session.chordIdx = (session.chordIdx + 1) % chordList.length;
+    }
+  }
+}
+function stopMusicEngine(fadeOutSec = 2.0) {
+  const session = musicEngine?.activeSession;
+  if (!session) return;
+  if (session.schedulerTimer) {
+    clearInterval(session.schedulerTimer);
+    session.schedulerTimer = null;
+  }
+  if (session.stopped) return;
+  session.stopped = true;
+  const ctx = audioContext;
+  if (!ctx || !session.gainNode) {
+    if (musicEngine?.activeSession === session) musicEngine.activeSession = null;
+    return;
+  }
+  const now = ctx.currentTime;
+  cancelFutureSessionNodes(session, now + 0.03);
+  try {
+    const g = session.gainNode.gain;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(Math.max(0.0001, g.value), now);
+    g.linearRampToValueAtTime(0.0001, now + Math.max(0.05, fadeOutSec));
+  } catch { /* ignore */ }
+  clearTimeout(session.cleanupTimer);
+  session.cleanupTimer = setTimeout(() => {
+    if (session.stopped) {
+      try { session.gainNode.disconnect(); } catch { /* ignore */ }
+      if (musicEngine?.activeSession === session) musicEngine.activeSession = null;
+    }
+  }, Math.round((fadeOutSec + 0.15) * 1000));
+}
+function startMusicSession(trackId, fadeInSec = 2.0) {
+  const track = MUSIC_TRACKS[trackId];
+  if (!track || !userHasInteracted) return;
+  const ctx = ensureAudioContext({ fromGesture: false });
+  const bus = ensureMusicBus(ctx);
+  if (!ctx || !bus) return;
+  if (ctx.state === 'suspended') {
+    ctx.resume?.().catch(() => {});
+  }
+  const now = ctx.currentTime;
+  const existing = bus.activeSession;
+  if (existing && existing.trackId === track.id) {
+    if (!existing.stopped) {
+      runSessionSchedulerTick(existing);
+      return;
+    }
+    clearTimeout(existing.cleanupTimer);
+    existing.stopped = false;
+    existing.nextMelodyTime = Math.max(existing.nextMelodyTime, now + 0.04);
+    existing.nextChordTime = Math.max(existing.nextChordTime, now + 0.04);
+    try {
+      const g = existing.gainNode.gain;
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(Math.max(0.0001, g.value), now);
+      g.linearRampToValueAtTime(1.0, now + fadeInSec);
+    } catch { /* ignore */ }
+    existing.schedulerTimer = setInterval(() => runSessionSchedulerTick(existing), 75);
+    runSessionSchedulerTick(existing);
+    return;
+  }
+  if (existing) {
+    stopMusicEngine(0.35);
+  }
+  const sessionGain = ctx.createGain();
+  sessionGain.gain.setValueAtTime(0.0001, now);
+  sessionGain.gain.linearRampToValueAtTime(1.0, now + fadeInSec);
+  sessionGain.connect(bus.toneBus);
+
+  const beatSec = 60 / track.bpm;
+  const offsetBeats = track.chordOffsetBeats || 0;
+  const session = {
+    trackId: track.id,
+    gainNode: sessionGain,
+    nodes: new Set(),
+    melodyIdx: 0,
+    chordIdx: 0,
+    nextMelodyTime: now + 0.05,
+    nextChordTime: now + 0.05 + offsetBeats * beatSec,
+    stopped: false,
+    schedulerTimer: null,
+    cleanupTimer: null
+  };
+  bus.activeSession = session;
+  session.schedulerTimer = setInterval(() => runSessionSchedulerTick(session), 75);
+  runSessionSchedulerTick(session);
+}
+function playFocusNote() {
+  const track = MUSIC_TRACKS[state.musicTrack] || MUSIC_TRACKS.twinkle;
+  const ctx = audioContext;
+  const bus = ensureMusicBus(ctx);
+  if (!ctx || !bus || state.musicVolume <= 0) return;
+  const [freq, beats] = track.melody[musicStep++ % track.melody.length];
+  scheduleMusicBoxNote(ctx, bus.toneBus, freq || 523.25, ctx.currentTime + 0.01, (beats || 1) * (60 / track.bpm), true, track.wave);
 }
 function playBreakNote() {
-  if (!audioContext || state.musicVolume <= 0) return;
-  try {
-    const melody = [523.25, 659.25, 783.99, 659.25, 880.00, 783.99, 659.25, 587.33, 523.25, 659.25, 783.99, 1046.50, 880.00, 783.99, 659.25, 587.33];
-    const step = musicStep++;
-    const now = audioContext.currentTime;
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-    oscillator.type = 'triangle';
-    oscillator.frequency.value = melody[step % melody.length];
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.24 * state.musicVolume / 100, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.23);
-    oscillator.connect(gain).connect(audioContext.destination);
-    oscillator.start(now);
-    oscillator.stop(now + 0.24);
-    if (step % 4 === 0) {
-      const bass = audioContext.createOscillator();
-      const bassGain = audioContext.createGain();
-      bass.type = 'sine';
-      bass.frequency.value = step % 8 === 0 ? 261.63 : 196.00;
-      bassGain.gain.setValueAtTime(0.0001, now);
-      bassGain.gain.exponentialRampToValueAtTime(0.14 * state.musicVolume / 100, now + 0.02);
-      bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
-      bass.connect(bassGain).connect(audioContext.destination);
-      bass.start(now);
-      bass.stop(now + 0.23);
-    }
-  } catch { /* Trình duyệt vẫn có thể hiện hình khi không phát được nhạc. */ }
+  const track = MUSIC_TRACKS[state.breakMusicTrack] || MUSIC_TRACKS.ode_to_joy;
+  const ctx = audioContext;
+  const bus = ensureMusicBus(ctx);
+  if (!ctx || !bus || state.musicVolume <= 0) return;
+  const [freq, beats] = track.melody[musicStep++ % track.melody.length];
+  scheduleMusicBoxNote(ctx, bus.toneBus, freq || 659.25, ctx.currentTime + 0.01, (beats || 1) * (60 / track.bpm), false, track.wave);
 }
 function playExerciseBeat() {
-  if (!audioContext || state.musicVolume <= 0) return;
-  try {
-    const pattern = [523.25, 659.25, 783.99, 880.00, 783.99, 659.25, 587.33, 783.99];
-    const step = exerciseMusicStep++;
-    const now = audioContext.currentTime;
-    const osc = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-    osc.type = 'triangle';
-    osc.frequency.value = pattern[step % pattern.length];
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.2 * Math.max(0.3, state.musicVolume / 100), now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
-    osc.connect(gain).connect(audioContext.destination);
-    osc.start(now);
-    osc.stop(now + 0.3);
-  } catch { /* Bỏ qua nếu thiết bị chưa mở audio. */ }
+  if (musicEngine?.activeSession && !musicEngine.activeSession.stopped) return;
+  if (state.musicEnabled && state.musicVolume > 0 && userHasInteracted) syncFocusMusic();
 }
 function warningChime() {
   try {
     if (!audioContext) return;
+    duckBackgroundMusic(2000);
     [587.33, 880.00].forEach((freq, index) => {
       const start = audioContext.currentTime + index * 0.16;
       const oscillator = audioContext.createOscillator();
@@ -3514,7 +4016,7 @@ function warningChime() {
       oscillator.type = 'sine';
       oscillator.frequency.value = freq;
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.16, start + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.2, start + 0.03);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.28);
       oscillator.connect(gain).connect(audioContext.destination);
       oscillator.start(start);
@@ -3522,51 +4024,178 @@ function warningChime() {
     });
   } catch { /* Vẫn có tín hiệu hình ảnh trên màn hình. */ }
 }
+function desiredMusicTrackId() {
+  if (state.musicVolume <= 0) return null;
+  if (['focus', 'break'].includes(state.timer.phase)) {
+    if (!state.musicEnabled) return null;
+    return state.timer.phase === 'break'
+      ? resolveMusicTrackId(state.breakMusicTrack, 'break')
+      : resolveMusicTrackId(state.musicTrack, 'focus');
+  }
+  if (musicPreviewTrackId && MUSIC_TRACKS[musicPreviewTrackId]) {
+    return musicPreviewTrackId;
+  }
+  if (currentTab === 'break' && currentBreakActivity === 'exercise' && breakActivityPlaying && state.musicEnabled) {
+    return resolveMusicTrackId(state.breakMusicTrack, 'break');
+  }
+  return null;
+}
 function syncFocusMusic() {
-  const track = FOCUS_MUSIC_TRACKS[state.musicTrack] || FOCUS_MUSIC_TRACKS.stream;
-  const targetMode = state.musicEnabled && state.musicVolume > 0 && audioContext && ['focus', 'break'].includes(state.timer.phase)
-    ? (state.timer.phase === 'break' ? 'break' : `focus:${state.musicTrack}`)
-    : null;
-  if (musicHandle && musicMode !== targetMode) {
-    clearInterval(musicHandle);
-    musicHandle = null;
-    musicMode = null;
+  const targetTrackId = desiredMusicTrackId();
+  if (audioContext && musicEngine?.masterGain) {
+    musicEngine.masterGain.gain.setTargetAtTime(musicVolumeScalar(), audioContext.currentTime, 0.04);
   }
-  if (targetMode && !musicHandle) {
-    musicMode = targetMode;
-    musicStep = 0;
-    if (state.timer.phase === 'break') {
-      playBreakNote();
-      musicHandle = setInterval(playBreakNote, 280);
-    } else {
-      playFocusNote();
-      musicHandle = setInterval(playFocusNote, track.tempoMs || 760);
+  if (!targetTrackId || !userHasInteracted) {
+    stopMusicEngine(2.0);
+    return;
+  }
+  startMusicSession(targetTrackId, 2.0);
+}
+function isMusicPlayingForMode(mode) {
+  const active = musicEngine?.activeSession;
+  if (!active || active.stopped) return false;
+  return MUSIC_TRACKS[active.trackId]?.mode === mode;
+}
+function renderMusicControls() {
+  const studyTracks = musicTracksForMode('focus');
+  const breakTracks = musicTracksForMode('break');
+  const studyId = resolveMusicTrackId(state.musicTrack, 'focus');
+  const breakId = resolveMusicTrackId(state.breakMusicTrack, 'break');
+  state.musicTrack = studyId;
+  state.breakMusicTrack = breakId;
+
+  const studySelect = $('#musicTrackSelect');
+  if (studySelect) {
+    const sig = studyTracks.map((t) => t.id).join('|');
+    if (studySelect.dataset.sig !== sig) {
+      studySelect.dataset.sig = sig;
+      studySelect.innerHTML = studyTracks.map((t) => `<option value="${esc(t.id)}">${esc(t.label)} (${t.bpm} BPM)</option>`).join('');
     }
+    if (studySelect.value !== studyId) studySelect.value = studyId;
   }
+  const studyTrack = MUSIC_TRACKS[studyId];
+  const studyOrigin = $('#musicOriginBadge');
+  if (studyOrigin && studyTrack) {
+    studyOrigin.textContent = `${MUSIC_ORIGIN_LABELS[studyTrack.origin]} · ${studyTrack.originDetail}`;
+  }
+
+  const breakSelect = $('#breakMusicTrackSelect');
+  if (breakSelect) {
+    const sig = breakTracks.map((t) => t.id).join('|');
+    if (breakSelect.dataset.sig !== sig) {
+      breakSelect.dataset.sig = sig;
+      breakSelect.innerHTML = breakTracks.map((t) => `<option value="${esc(t.id)}">${esc(t.label)} (${t.bpm} BPM)</option>`).join('');
+    }
+    if (breakSelect.value !== breakId) breakSelect.value = breakId;
+  }
+  const breakTrack = MUSIC_TRACKS[breakId];
+  const breakOrigin = $('#breakMusicOriginBadge');
+  if (breakOrigin && breakTrack) {
+    breakOrigin.textContent = `${MUSIC_ORIGIN_LABELS[breakTrack.origin]} · ${breakTrack.originDetail}`;
+  }
+
+  const studyPlaying = isMusicPlayingForMode('focus') || (musicPreviewTrackId === studyId && state.musicVolume > 0);
+  const breakPlaying = isMusicPlayingForMode('break') || (musicPreviewTrackId === breakId && state.musicVolume > 0);
+
+  const studyPlayBtn = $('#musicPlayPauseBtn');
+  if (studyPlayBtn) {
+    studyPlayBtn.textContent = studyPlaying ? '⏸' : '▶';
+    studyPlayBtn.classList.toggle('is-playing', studyPlaying);
+    studyPlayBtn.setAttribute('aria-pressed', String(studyPlaying));
+    studyPlayBtn.setAttribute('aria-label', studyPlaying ? 'Tạm dừng nhạc học' : 'Phát nhạc học');
+  }
+  const breakPlayBtn = $('#breakMusicPlayPauseBtn');
+  if (breakPlayBtn) {
+    breakPlayBtn.textContent = breakPlaying ? '⏸' : '▶';
+    breakPlayBtn.classList.toggle('is-playing', breakPlaying);
+    breakPlayBtn.setAttribute('aria-pressed', String(breakPlaying));
+    breakPlayBtn.setAttribute('aria-label', breakPlaying ? 'Tạm dừng nhạc nghỉ' : 'Phát nhạc nghỉ');
+  }
+
+  const musicButton = $('#musicToggle');
+  if (musicButton) {
+    musicButton.textContent = state.musicEnabled ? '♫ Nhạc học: Bật' : '♫ Nhạc học: Tắt';
+    musicButton.setAttribute('aria-pressed', String(state.musicEnabled));
+  }
+  const breakMusicButton = $('#breakMusicToggle');
+  if (breakMusicButton) {
+    breakMusicButton.textContent = state.musicEnabled ? '♫ Nhạc nghỉ: Bật' : '♫ Nhạc nghỉ: Tắt';
+    breakMusicButton.setAttribute('aria-pressed', String(state.musicEnabled));
+  }
+
+  if ($('#musicVolume')) $('#musicVolume').value = String(state.musicVolume);
+  if ($('#musicVolumeValue')) $('#musicVolumeValue').textContent = `${state.musicVolume}%`;
+  if ($('#breakMusicVolume')) $('#breakMusicVolume').value = String(state.musicVolume);
+  if ($('#breakMusicVolumeValue')) $('#breakMusicVolumeValue').textContent = `${state.musicVolume}%`;
 }
 function toggleMusic() {
   state.musicEnabled = !state.musicEnabled;
   if (state.musicEnabled) unlockAudio();
-  persist(); renderTimer();
-  toast(state.musicEnabled ? 'Đã bật nhạc Porodomo.' : 'Đã tắt nhạc Porodomo.');
+  else musicPreviewTrackId = null;
+  persist();
+  syncFocusMusic();
+  renderTimer();
+  renderBreakScreen();
+  toast(state.musicEnabled ? '🎵 Đã bật nhạc nền Porodomo.' : '🔇 Đã tắt nhạc nền Porodomo (giảm dần êm ái).');
 }
-function previewMusic() {
+function togglePlayPauseMusic(mode = 'focus') {
   unlockAudio();
   if (!audioContext) { toast('Thiết bị này chưa phát được nhạc.'); return; }
-  if (state.timer.phase === 'break') {
-    [40, 260, 480, 700].forEach((delay) => setTimeout(playBreakNote, delay));
-  } else {
-    [50, 460, 870].forEach((delay) => setTimeout(playFocusNote, delay));
+  const trackId = mode === 'break'
+    ? resolveMusicTrackId(state.breakMusicTrack, 'break')
+    : resolveMusicTrackId(state.musicTrack, 'focus');
+  if (state.musicVolume <= 0) {
+    state.musicVolume = 60;
+    persist();
   }
+  const inActiveAutoPhase = (mode === 'focus' && state.timer.phase === 'focus')
+    || (mode === 'break' && (state.timer.phase === 'break' || (currentTab === 'break' && currentBreakActivity === 'exercise' && breakActivityPlaying)));
+  if (inActiveAutoPhase) {
+    state.musicEnabled = !state.musicEnabled;
+    if (!state.musicEnabled) musicPreviewTrackId = null;
+    persist();
+    syncFocusMusic();
+    renderMusicControls();
+    return;
+  }
+  if (musicPreviewTrackId === trackId && isMusicPlayingForMode(mode)) {
+    musicPreviewTrackId = null;
+  } else {
+    musicPreviewTrackId = trackId;
+  }
+  syncFocusMusic();
+  renderMusicControls();
+}
+function pickRandomMusicTrack(mode = 'focus') {
+  unlockAudio();
+  const list = musicTracksForMode(mode);
+  const currentId = mode === 'break' ? state.breakMusicTrack : state.musicTrack;
+  const pool = list.filter((t) => t.id !== currentId);
+  const picked = (pool.length ? pool : list)[Math.floor(Math.random() * (pool.length ? pool.length : list.length))];
+  if (!picked) return;
+  if (mode === 'break') state.breakMusicTrack = picked.id;
+  else state.musicTrack = picked.id;
+  if (musicPreviewTrackId && MUSIC_TRACKS[musicPreviewTrackId]?.mode === mode) {
+    musicPreviewTrackId = picked.id;
+  }
+  persist();
+  syncFocusMusic();
+  renderTimer();
+  renderBreakScreen();
+  toast(`🎲 ${picked.label} · ${MUSIC_ORIGIN_LABELS[picked.origin]}`);
+}
+function previewMusic() {
+  togglePlayPauseMusic(state.timer.phase === 'break' ? 'break' : 'focus');
 }
 function bell() {
   try {
     if (!audioContext) return;
+    duckBackgroundMusic(2000);
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
     oscillator.type = 'sine'; oscillator.frequency.value = 660;
     gain.gain.setValueAtTime(0.0001, audioContext.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.12, audioContext.currentTime + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.16, audioContext.currentTime + 0.04);
     gain.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + 0.55);
     oscillator.connect(gain).connect(audioContext.destination);
     oscillator.start(); oscillator.stop(audioContext.currentTime + 0.56);
@@ -3584,12 +4213,14 @@ function speakReminder(text) {
     message.pitch = 1.08;
     const vietnameseVoice = (synth.getVoices?.() || []).find((voice) => voice.lang?.toLowerCase().startsWith('vi'));
     if (vietnameseVoice) message.voice = vietnameseVoice;
+    duckBackgroundMusic(2000);
     synth.speak(message);
   } catch { /* Trình duyệt không hỗ trợ đọc tiếng nói. */ }
 }
 function parentAlertChime() {
   try {
     if (!audioContext) return;
+    duckBackgroundMusic(2000);
     [784, 659, 784, 988].forEach((freq, index) => {
       const start = audioContext.currentTime + index * 0.17;
       const oscillator = audioContext.createOscillator();
@@ -3597,7 +4228,7 @@ function parentAlertChime() {
       oscillator.type = 'triangle';
       oscillator.frequency.value = freq;
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.22, start + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.24, start + 0.03);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.28);
       oscillator.connect(gain).connect(audioContext.destination);
       oscillator.start(start);
@@ -3817,6 +4448,8 @@ function renderBreakActivityStage() {
       <div class="activity-step-pills">${EYE_EXERCISES.map((item, idx) => `<button class="activity-step-pill ${idx === eyeStepIndex ? 'active' : ''}" type="button" data-eye-step="${idx}">Bước ${idx + 1}</button>`).join('')}</div>
       <div class="activity-guide-card"><strong>${esc(step.title)}</strong><span>${esc(step.detail)}</span></div>`;
     syncLittleKidVoiceButtons();
+    syncFocusMusic();
+    renderMusicControls();
     return;
   }
   if (currentBreakActivity === 'exercise') {
@@ -3851,6 +4484,8 @@ function renderBreakActivityStage() {
         <span class="exercise-voice-cue">📣 Lời hô Cà Chua: “${esc(step.voiceCue)}”</span>
       </div>`;
     syncLittleKidVoiceButtons();
+    syncFocusMusic();
+    renderMusicControls();
     return;
   }
   const challenge = SECRET_CHALLENGES[challengeIndex % SECRET_CHALLENGES.length];
@@ -3946,6 +4581,8 @@ function renderBreakScreen() {
     $('#sendParentGmailNowBtn').classList.toggle('hidden', !(gmailToken && parentEmail));
   }
   if (!stageMountedOnce) { renderBreakActivityStage(); stageMountedOnce = true; }
+  renderMusicControls();
+  updateTabLocks();
   syncLittleKidVoiceButtons();
 }
 function confirmBackToDesk() {
@@ -3975,6 +4612,7 @@ function confirmBackToDesk() {
   }
   unlockAudio();
   startStudyClock();
+  musicPreviewTrackId = null;
   timerPostCompleteSuggestion = null;
   state.timer = {
     phase: 'focus',
@@ -3998,8 +4636,13 @@ function confirmBackToDesk() {
   else toast(`🍅 Học tiếp bài “${returnInfo.task.title}” (${focusMin} phút mới)!`, { mood: 'focused' });
 }
 function startBreakNow() {
+  if (!isBreakUnlocked()) {
+    toast('🍅 Con hãy bắt đầu học ít nhất 1 bài trước khi nghỉ giải lao nhé!', { mood: 'surprised' });
+    return;
+  }
   unlockAudio();
   startStudyClock();
+  musicPreviewTrackId = null;
   timerPostCompleteSuggestion = null;
   const breakMin = activeBreakMinutes();
   state.timer = {
@@ -4183,16 +4826,9 @@ function renderTimer() {
       if (suggestionBox.innerHTML) suggestionBox.innerHTML = '';
     }
   }
-  const trackSelect = $('#musicTrackSelect');
-  if (trackSelect && trackSelect.value !== state.musicTrack) {
-    trackSelect.value = state.musicTrack;
-  }
-  const musicButton = $('#musicToggle');
-  musicButton.textContent = state.musicEnabled ? (t.phase === 'break' ? '♫ Nhạc vui: Bật' : '♫ Nhạc học: Bật') : '♫ Nhạc: Tắt';
-  musicButton.setAttribute('aria-pressed', String(state.musicEnabled));
-  $('#musicVolume').value = String(state.musicVolume);
-  $('#musicVolumeValue').textContent = `${state.musicVolume}%`;
+  renderMusicControls();
   syncFocusMusic();
+  updateTabLocks();
   syncLittleKidVoiceButtons();
 }
 function timerMain() {
@@ -4208,6 +4844,7 @@ function timerMain() {
   }
   unlockAudio();
   startStudyClock();
+  musicPreviewTrackId = null;
   timerPostCompleteSuggestion = null;
   const t = state.timer;
   if (t.phase === 'paused') { t.phase = t.resumePhase || 'focus'; t.endAt = Date.now() + t.remainingMs; t.remainingMs = 0; t.resumePhase = null; }
@@ -4224,8 +4861,8 @@ function timerMain() {
   else t.focusStartedAt = null;
   persist(); renderRewards(); renderTimer(); renderBreakScreen();
 }
-function timerPause() { const t = state.timer; if (!['focus', 'break'].includes(t.phase)) return; settleFocusTime(); t.remainingMs = Math.max(0, t.endAt - Date.now()); t.resumePhase = t.phase; t.phase = 'paused'; t.endAt = null; persist(); renderTimer(); renderBreakScreen(); }
-function timerStop() { if (!confirm('Kết thúc đồng hồ hiện tại?')) return; settleFocusTime(); timerPostCompleteSuggestion = null; state.timer = { phase: 'idle', endAt: null, breakEndedAt: null, taskId: null, remainingMs: 0, resumePhase: null, focusStartedAt: null, recallCount: 0, lastRecallAt: null, parentNotifiedAt: null }; persist(); renderTimer(); renderBreakScreen(); }
+function timerPause() { const t = state.timer; if (!['focus', 'break'].includes(t.phase)) return; settleFocusTime(); musicPreviewTrackId = null; t.remainingMs = Math.max(0, t.endAt - Date.now()); t.resumePhase = t.phase; t.phase = 'paused'; t.endAt = null; persist(); renderTimer(); renderBreakScreen(); }
+function timerStop() { if (!confirm('Kết thúc đồng hồ hiện tại?')) return; settleFocusTime(); musicPreviewTrackId = null; timerPostCompleteSuggestion = null; state.timer = { phase: 'idle', endAt: null, breakEndedAt: null, taskId: null, remainingMs: 0, resumePhase: null, focusStartedAt: null, recallCount: 0, lastRecallAt: null, parentNotifiedAt: null }; persist(); renderTimer(); renderBreakScreen(); }
 function completeTimerTask(originEl = null) {
   const id = state.timer.taskId;
   const task = state.tasks.find((item) => item.id === id);
@@ -4293,18 +4930,255 @@ function saveTimetablePrep() {
   toast('🌙 Đã lưu Thời khóa biểu & Soạn sách ngày mai! Chúc con một buổi tối vui vẻ!', { mood: 'laugh', kind: 'praise' });
 }
 
-function loadDemo() {
-  if (state.tasks.length && !confirm('Thêm bài mẫu vào danh sách của con?')) return;
+function buildDemoStateForGrade(grade = 4, childName = 'Minh Anh') {
   const today = todayISO();
-  const examples = [
-    { title: 'Bài Toán còn từ hôm qua', source: 'sheet', type: 'homework', subject: 'Toán', due: addDays(today, 1), plan: addDays(today, -1), materials: 'vở Toán', note: 'Bài chưa xong sẽ tự hiện lại hôm nay.', required: true },
-    { title: 'Làm bài tiếng Anh cho buổi học thêm', source: 'extraEnglish', type: 'homework', subject: 'Tiếng Anh', due: addDays(today, 1), plan: today, materials: 'sách tiếng Anh', note: 'Cần xong trước buổi học thêm.', required: true },
-    { title: 'Làm sơ đồ bài học', source: 'oral', type: 'prepare', subject: 'Tự nhiên và Xã hội', due: addDays(today, 2), plan: today, materials: 'giấy A3, bút màu, băng dính', note: 'Lời cô dặn ở lớp.', required: true },
-    { title: 'Quay video đọc bài', source: 'facebook', type: 'activity', subject: 'Tiếng Việt', due: addDays(today, 3), plan: addDays(today, 1), materials: 'điện thoại đủ pin', required: true },
-    { title: 'Ôn từ mới cho bài kiểm tra', source: 'extraEnglish', type: 'review', subject: 'Tiếng Anh', due: addDays(today, 5), plan: addDays(today, 3), materials: '', required: true }
-  ];
-  state.tasks.push(...examples.map((x) => ({ id: uid(), ...x, dueTime: '', url: '', done: false, completedAt: null, completedOn: null, createdAt: new Date().toISOString() })));
-  persist(); render(); toast('Đã thêm bài mẫu để con thử!');
+  const demo = freshState();
+  const little = Number(grade) <= 2;
+  const nowIso = new Date().toISOString();
+
+  if (little) {
+    demo.daily = {
+      ...demo.daily,
+      sources: ['sheet', 'zaloClass', 'oral'],
+      sourceStatus: { sheet: 'has', zaloClass: 'has', oral: 'has' },
+      prepBasics: ['toilet', 'drink'],
+      materials: ['bút chì', 'tẩy'],
+      effort: 'Con đã ngồi thẳng lưng khi tập viết và tự cất cặp sau giờ học!',
+      parentAlerts: [],
+      journal: { mood: '', entry: '', updatedAt: null },
+      tomorrowPrep: { checkedSubjects: ['Tiếng Việt'], teacherNote: 'Cô dặn mang hộp bút màu và bảng con nhé.' },
+      rewardOutcome: null,
+      praisedMilestones: ['sources_complete', 'first_task'],
+      studyStartedAt: new Date(Date.now() - 20 * 60 * 1000).toISOString(),
+      finishedAt: null
+    };
+    demo.studySettings = {
+      focusMinutes: null,
+      breakMinutes: null,
+      sourceLabels: { zaloClass: 'Tin nhắn Zalo 1A3' },
+      enabledSources: null
+    };
+    demo.tasks = [
+      {
+        id: uid(), title: 'Tập đọc trơn bài “Mèo con đi học”', source: 'sheet', type: 'homework', subject: 'Tiếng Việt',
+        due: today, dueTime: '', plan: today, materials: 'sách Tiếng Việt, bút chì', url: '',
+        note: 'Đọc to rõ ràng 2 lần cho bố mẹ nghe.', evidenceText: 'Phiếu luyện đọc tuần 12.',
+        required: true, studyMsByDay: { [today]: 10 * 60 * 1000 },
+        studyAdvice: 'Chỉ tay dưới từng chữ khi đọc để không bị nhảy dòng.',
+        rewardChoice: 'app', momRewardedAt: null, done: true, completedAt: nowIso, completedOn: today, createdAt: nowIso
+      },
+      {
+        id: uid(), title: 'Tô 2 dòng chữ hoa A, Ă, Â thật nắn nót', source: 'zaloClass', type: 'homework', subject: 'Tiếng Việt',
+        due: today, dueTime: '', plan: today, materials: 'vở tập viết, bút chì, tẩy', url: '',
+        note: 'Cô nhắn trên nhóm Zalo 1A3.', evidenceText: '',
+        required: true, studyMsByDay: { [today]: 8 * 60 * 1000 },
+        studyAdvice: 'Cầm bút 3 ngón nhẹ tay để nét chữ đều đẹp.',
+        rewardChoice: 'mom', momRewardedAt: null, done: true, completedAt: nowIso, completedOn: today, createdAt: nowIso
+      },
+      {
+        id: uid(), title: 'Làm 6 phép cộng trừ trong phạm vi 20', source: 'sheet', type: 'homework', subject: 'Toán',
+        due: today, dueTime: '20:30', plan: today, materials: 'vở Toán, bút chì, tẩy', url: '',
+        note: 'Dùng que tính nếu cần kiểm tra lại.', evidenceText: 'Làm bài 1 và bài 2 trang 24 Vở bài tập Toán.',
+        required: true, studyMsByDay: {}, studyAdvice: '', rewardChoice: null, momRewardedAt: null, done: false, completedAt: null, completedOn: null, createdAt: nowIso
+      },
+      {
+        id: uid(), title: 'Nghe lại 5 từ vựng tiếng Anh về màu sắc', source: 'zaloClass', type: 'review', subject: 'Tiếng Anh',
+        due: addDays(today, 1), dueTime: '', plan: today, materials: 'sách Tiếng Anh, bút chì', url: '',
+        note: 'Red, blue, yellow, green, orange.', evidenceText: '',
+        required: true, studyMsByDay: {}, studyAdvice: '', rewardChoice: null, momRewardedAt: null, done: false, completedAt: null, completedOn: null, createdAt: nowIso
+      },
+      {
+        id: uid(), title: 'Mang que tính và bảng con đến lớp ngày mai', source: 'oral', type: 'prepare', subject: 'Toán',
+        due: addDays(today, 1), dueTime: '', plan: today, materials: 'que tính, bảng con', url: '',
+        note: 'Lời cô dặn miệng lúc tan học.', evidenceText: '',
+        required: true, studyMsByDay: {}, studyAdvice: '', rewardChoice: null, momRewardedAt: null, done: false, completedAt: null, completedOn: null, createdAt: nowIso
+      },
+      {
+        id: uid(), title: 'Vẽ 1 bức tranh chú Cà Chua cười vui', source: 'oral', type: 'activity', subject: 'Mỹ thuật',
+        due: addDays(today, 3), dueTime: '', plan: today, materials: 'giấy vẽ, bút màu', url: '',
+        note: 'Bài tự chọn cho con giải trí sau khi xong hết bài bắt buộc.', evidenceText: '',
+        required: false, studyMsByDay: {}, studyAdvice: '', rewardChoice: null, momRewardedAt: null, done: false, completedAt: null, completedOn: null, createdAt: nowIso
+      }
+    ];
+    demo.rewards = { days: [addDays(today, -2), addDays(today, -1)], coins: 2, outfit: 'scarf', items: ['hat', 'scarf'], claimed: [] };
+    demo.tomatoPoints = 8;
+    demo.libraryRead = ['honest'];
+    demo.journals = [
+      { date: addDays(today, -1), mood: 'proud', entry: 'Hôm nay con tự đọc hết bài thơ mà không cần mẹ nhắc, con rất vui!', completedCount: 3, totalCount: 3, updatedAt: nowIso },
+      { date: addDays(today, -2), mood: 'calm', entry: 'Con làm phép cộng hơi chậm một chút nhưng kiểm tra lại đều đúng hết.', completedCount: 2, totalCount: 2, updatedAt: nowIso }
+    ];
+    demo.musicTrack = 'calm_lake';
+    demo.breakMusicTrack = 'tomato_dance';
+    demo.musicVolume = 65;
+  } else {
+    demo.daily = {
+      ...demo.daily,
+      sources: ['sheet', 'zaloClass', 'facebook', 'oral', 'extraMath', 'extraLiterature', 'extraEnglish'],
+      sourceStatus: {
+        sheet: 'has',
+        zaloClass: 'has',
+        facebook: 'has',
+        oral: 'has',
+        extraMath: 'has',
+        extraLiterature: 'none',
+        extraEnglish: 'has'
+      },
+      prepBasics: ['toilet', 'drink', 'water', 'pen'],
+      materials: ['vở tập làm văn', 'bút mực', 'sách tiếng anh', 'bút nhớ dòng'],
+      effort: 'Hôm nay con tự ngồi vào bàn lúc 19h30 và hoàn thành sớm bài Tiếng Việt cùng từ vựng Tiếng Anh!',
+      parentAlerts: [
+        {
+          at: Date.now() - 22 * 60 * 1000,
+          timeLabel: '19:48',
+          message: 'Cà Chua nhắc lần 3 khi con nghỉ giải lao quá giờ ở bài Tiếng Anh.',
+          channelStatus: 'Ghi vào Mẹ xem nhanh'
+        }
+      ],
+      journal: { mood: '', entry: '', updatedAt: null },
+      tomorrowPrep: {
+        checkedSubjects: ['Toán', 'Tiếng Việt'],
+        teacherNote: 'Cô nhắc mang thước kẻ 20cm và áo đồng phục thể dục vào sáng mai.'
+      },
+      rewardOutcome: null,
+      praisedMilestones: ['sources_complete', 'first_task'],
+      studyStartedAt: new Date(Date.now() - 35 * 60 * 1000).toISOString(),
+      finishedAt: null
+    };
+    demo.tasks = [
+      {
+        id: uid(), title: 'Ôn phép chia cho số có hai chữ số', source: 'sheet', type: 'homework', subject: 'Toán',
+        due: addDays(today, 1), dueTime: '', plan: addDays(today, -1), materials: 'vở Toán, giấy nháp, bút chì', url: '',
+        note: 'Bài làm bù từ hôm qua — làm trước ở Chặng 1.', evidenceText: 'Cô dặn làm bài 2 và bài 3 trang 48 SGK Toán.',
+        required: true, studyMsByDay: {}, studyAdvice: '', rewardChoice: null, momRewardedAt: null, done: false, completedAt: null, completedOn: null, createdAt: nowIso
+      },
+      {
+        id: uid(), title: 'Luyện viết đoạn văn tả cây bàng sân trường', source: 'zaloClass', type: 'homework', subject: 'Tiếng Việt',
+        due: today, dueTime: '', plan: today, materials: 'vở Tập làm văn, bút mực', url: '',
+        note: 'Viết 7-10 câu có hình ảnh so sánh.', evidenceText: 'Tin nhắn Zalo 4A2: nộp vở vào tiết 1 sáng mai.',
+        required: true, studyMsByDay: { [today]: 18 * 60 * 1000 },
+        studyAdvice: 'Đọc lại bài mẫu 2 phút rồi lập dàn ý 3 ý chính trước khi viết.',
+        rewardChoice: 'app', momRewardedAt: null, done: true, completedAt: nowIso, completedOn: today, createdAt: nowIso
+      },
+      {
+        id: uid(), title: 'Đọc thuộc 8 từ vựng chủ đề Weather & School', source: 'extraEnglish', type: 'review', subject: 'Tiếng Anh',
+        due: today, dueTime: '', plan: today, materials: 'sách tiếng Anh, bút nhớ dòng', url: '',
+        note: 'Đọc to từng từ 3 lần và đặt 2 câu ví dụ.', evidenceText: '',
+        required: true, studyMsByDay: { [today]: 12 * 60 * 1000 },
+        studyAdvice: 'Gạch chân các từ hay quên để ôn lại trước khi đi ngủ.',
+        rewardChoice: 'mom', momRewardedAt: null, done: true, completedAt: nowIso, completedOn: today, createdAt: nowIso
+      },
+      {
+        id: uid(), title: 'Làm 5 bài toán đố về chu vi hình chữ nhật', source: 'extraMath', type: 'homework', subject: 'Toán',
+        due: today, dueTime: '20:30', plan: today, materials: 'vở học thêm Toán, thước kẻ, giấy nháp', url: '',
+        note: 'Cần làm xong trước buổi học thêm tối thứ Năm.', evidenceText: 'Thầy giao phiếu số 4: bài 1 đến bài 5 phần vận dụng.',
+        required: true, studyMsByDay: { [today]: 8 * 60 * 1000 }, studyAdvice: '', rewardChoice: null, momRewardedAt: null, done: false, completedAt: null, completedOn: null, createdAt: nowIso
+      },
+      {
+        id: uid(), title: 'Vẽ sơ đồ tư duy bài Cơ quan hô hấp', source: 'oral', type: 'prepare', subject: 'Tự nhiên và Xã hội',
+        due: addDays(today, 1), dueTime: '', plan: today, materials: 'giấy A3, bút màu, băng dính', url: '',
+        note: 'Lời cô dặn miệng trên lớp, mang nộp tiết sáng mai.', evidenceText: '',
+        required: true, studyMsByDay: {}, studyAdvice: '', rewardChoice: null, momRewardedAt: null, done: false, completedAt: null, completedOn: null, createdAt: nowIso
+      },
+      {
+        id: uid(), title: 'Quay video đọc diễn cảm bài Tre Việt Nam', source: 'facebook', type: 'activity', subject: 'Tiếng Việt',
+        due: addDays(today, 2), dueTime: '', plan: today, materials: 'điện thoại đủ pin, sách Tiếng Việt', url: 'https://olm.vn',
+        note: 'Đọc rõ ràng 2 khổ thơ đầu để nộp nhóm lớp.', evidenceText: '',
+        required: true, studyMsByDay: {}, studyAdvice: '', rewardChoice: null, momRewardedAt: null, done: false, completedAt: null, completedOn: null, createdAt: nowIso
+      },
+      {
+        id: uid(), title: 'Tô màu & trang trí thiệp Chúc mừng thầy cô', source: 'oral', type: 'activity', subject: 'Mỹ thuật',
+        due: addDays(today, 3), dueTime: '', plan: today, materials: 'giấy vẽ, bút màu, kéo', url: '',
+        note: 'Bài khuyến khích — mở khóa sau khi xong hết bài bắt buộc.', evidenceText: '',
+        required: false, studyMsByDay: {}, studyAdvice: '', rewardChoice: null, momRewardedAt: null, done: false, completedAt: null, completedOn: null, createdAt: nowIso
+      },
+      {
+        id: uid(), title: 'Đọc thêm 10 trang truyện Dế Mèn phiêu lưu ký', source: 'book', type: 'activity', subject: 'Tiếng Việt',
+        due: addDays(today, 4), dueTime: '', plan: today, materials: 'sách truyện', url: '',
+        note: 'Tự chọn giúp con tăng vốn từ miêu tả.', evidenceText: '',
+        required: false, studyMsByDay: {}, studyAdvice: '', rewardChoice: null, momRewardedAt: null, done: false, completedAt: null, completedOn: null, createdAt: nowIso
+      },
+      {
+        id: uid(), title: 'Ôn tập bảng cửu chương 6, 7, 8, 9 cho bài kiểm tra', source: 'extraMath', type: 'review', subject: 'Toán',
+        due: addDays(today, 4), dueTime: '', plan: addDays(today, 2), materials: 'vở Toán, bảng nhân', url: '',
+        note: 'Chuẩn bị cho bài kiểm tra 15 phút cuối tuần.', evidenceText: '',
+        required: true, studyMsByDay: {}, studyAdvice: '', rewardChoice: null, momRewardedAt: null, done: false, completedAt: null, completedOn: null, createdAt: nowIso
+      },
+      {
+        id: uid(), title: 'Chuẩn bị bài thuyết trình 3 câu tiếng Anh về gia đình', source: 'extraEnglish', type: 'prepare', subject: 'Tiếng Anh',
+        due: addDays(today, 5), dueTime: '', plan: addDays(today, 3), materials: 'vở tiếng Anh, ảnh gia đình', url: '',
+        note: 'Luyện nói trước gương 2 lần.', evidenceText: '',
+        required: true, studyMsByDay: {}, studyAdvice: '', rewardChoice: null, momRewardedAt: null, done: false, completedAt: null, completedOn: null, createdAt: nowIso
+      }
+    ];
+    demo.rewards = {
+      days: [addDays(today, -4), addDays(today, -3), addDays(today, -2), addDays(today, -1)],
+      coins: 4,
+      outfit: 'hat',
+      items: ['hat', 'scarf', 'glasses'],
+      claimed: []
+    };
+    demo.tomatoPoints = 14;
+    demo.libraryRead = ['honest', 'kind'];
+    demo.journals = [
+      { date: addDays(today, -1), mood: 'proud', entry: 'Hôm nay con tự giải được cả 5 bài toán lời văn mà không phải nhờ bố mẹ gợi ý. Con thấy rất vui và tự tin!', completedCount: 4, totalCount: 4, updatedAt: nowIso },
+      { date: addDays(today, -2), mood: 'calm', entry: 'Buổi tối nghe nhạc hộp nhạc khi học Tiếng Việt giúp con tập trung hơn hẳn.', completedCount: 3, totalCount: 3, updatedAt: nowIso },
+      { date: addDays(today, -3), mood: 'tricky', entry: 'Bài phép chia hơi dài nên con phải làm nháp cẩn thận, nghỉ 5 phút tập thể dục xong quay lại làm tiếp là ra.', completedCount: 4, totalCount: 4, updatedAt: nowIso },
+      { date: addDays(today, -4), mood: 'excited', entry: 'Con đọc xong truyện Chiếc bút màu xanh và kể lại cho mẹ nghe trước giờ đi ngủ.', completedCount: 3, totalCount: 3, updatedAt: nowIso }
+    ];
+    demo.musicTrack = 'twinkle';
+    demo.breakMusicTrack = 'ode_to_joy';
+    demo.musicVolume = 70;
+  }
+
+  demo.familyAgreement = {
+    ...defaultFamilyAgreement(),
+    parentName: 'Mẹ Hà & Bố Tuấn',
+    childName,
+    agreedAt: nowIso
+  };
+  demo.rewardRules = demo.familyAgreement.rules;
+  demo.timer = {
+    ...demo.timer,
+    phase: 'idle',
+    taskId: demo.tasks.find((t) => !t.done && t.required !== false)?.id || null
+  };
+  return demo;
+}
+function loadDemo() {
+  const hasExisting = state.tasks.length > 0 || state.journals.length > 0 || (state.rewards?.coins || 0) > 0;
+  if (hasExisting && !confirm('Nạp bộ dữ liệu mẫu đầy đủ cho các màn (bài tập, sao, xu, tủ đồ, nhật ký và 2 bé Lớp 1 & Lớp 4 để dễ thử mọi chức năng)?')) return;
+
+  if (profiles.length === 0) {
+    const p4 = { id: 'minh-anh', name: 'Minh Anh', grade: 4, avatar: '🐱', color: 'green', createdAt: new Date().toISOString() };
+    const p1 = { id: 'be-bong', name: 'Bé Bông', grade: 1, avatar: '🐰', color: 'berry', createdAt: new Date().toISOString() };
+    profiles = [p4, p1];
+    saveProfilesList(profiles);
+    activeProfileId = p4.id;
+    try { localStorage.setItem(ACTIVE_PROFILE_KEY, activeProfileId); } catch { /* ignore */ }
+    saveProfileState(p1.id, buildDemoStateForGrade(p1.grade, p1.name));
+  } else if (profiles.length === 1) {
+    const cur = profiles[0];
+    const sibling = Number(cur.grade) <= 2
+      ? { id: `anh-minh-${Date.now().toString(36)}`, name: 'Anh Minh', grade: 4, avatar: '🦁', color: 'sky', createdAt: new Date().toISOString() }
+      : { id: `be-bong-${Date.now().toString(36)}`, name: 'Bé Bông', grade: 1, avatar: '🐰', color: 'berry', createdAt: new Date().toISOString() };
+    profiles = [cur, sibling];
+    saveProfilesList(profiles);
+    saveProfileState(sibling.id, buildDemoStateForGrade(sibling.grade, sibling.name));
+  }
+
+  const current = activeProfile();
+  resetTransientSessionState();
+  state = buildDemoStateForGrade(current?.grade || 4, current?.name || 'Minh Anh');
+  applyProfileTheme(current);
+  persist();
+  const greetingOverlay = $('#greetingOverlay');
+  if (greetingOverlay && !greetingOverlay.classList.contains('hidden')) {
+    clearTimeout(greetingVoiceTimer);
+    greetingOverlay.classList.add('hidden');
+  }
+  setTab('summary');
+  render();
+  toast(`✨ Đã nạp dữ liệu mẫu đầy đủ cho ${current?.name || 'bé'} (${profiles.length} hồ sơ sẵn sàng để thử mọi chức năng)!`, { mood: 'laugh', kind: 'praise' });
 }
 
 function init() {
@@ -4563,14 +5437,26 @@ function init() {
     openTaskPrepDialog(nextId);
   });
   $('#musicTrackSelect')?.addEventListener('change', (event) => {
-    const trackId = event.target.value;
-    if (!FOCUS_MUSIC_TRACKS[trackId]) return;
+    const trackId = resolveMusicTrackId(event.target.value, 'focus');
     state.musicTrack = trackId;
-    if (state.musicEnabled) unlockAudio();
+    if (musicPreviewTrackId && MUSIC_TRACKS[musicPreviewTrackId]?.mode === 'focus') musicPreviewTrackId = trackId;
+    if (state.musicEnabled || musicPreviewTrackId) unlockAudio();
     persist();
     syncFocusMusic();
     renderTimer();
-    toast(`🎵 Đã chọn nhạc: ${FOCUS_MUSIC_TRACKS[trackId].label}`);
+    renderBreakScreen();
+    toast(`🎵 Đã chọn nhạc học: ${MUSIC_TRACKS[trackId].label}`);
+  });
+  $('#breakMusicTrackSelect')?.addEventListener('change', (event) => {
+    const trackId = resolveMusicTrackId(event.target.value, 'break');
+    state.breakMusicTrack = trackId;
+    if (musicPreviewTrackId && MUSIC_TRACKS[musicPreviewTrackId]?.mode === 'break') musicPreviewTrackId = trackId;
+    if (state.musicEnabled || musicPreviewTrackId) unlockAudio();
+    persist();
+    syncFocusMusic();
+    renderTimer();
+    renderBreakScreen();
+    toast(`🎶 Đã chọn nhạc nghỉ: ${MUSIC_TRACKS[trackId].label}`);
   });
 
   ['#todayTasks', '#allTasks', '#priorityList'].forEach((id) => {
@@ -4740,10 +5626,21 @@ function init() {
     const status = await sendParentExternalAlert('🍅 Thử nghiệm từ Porodomo: Kênh báo tin cho bố mẹ hoạt động tốt!');
     toast(`Đã thử thông báo: ${status}`);
   });
-  $('#musicToggle').addEventListener('click', toggleMusic);
-  $('#musicVolume').addEventListener('input', (event) => { state.musicVolume = Number(event.target.value); $('#musicVolumeValue').textContent = `${state.musicVolume}%`; if (state.musicEnabled) unlockAudio(); syncFocusMusic(); });
-  $('#musicVolume').addEventListener('change', () => persist());
-  $('#musicPreview').addEventListener('click', previewMusic);
+  $('#musicToggle')?.addEventListener('click', toggleMusic);
+  $('#breakMusicToggle')?.addEventListener('click', toggleMusic);
+  $('#musicPlayPauseBtn')?.addEventListener('click', () => togglePlayPauseMusic('focus'));
+  $('#breakMusicPlayPauseBtn')?.addEventListener('click', () => togglePlayPauseMusic('break'));
+  $('#musicRandomBtn')?.addEventListener('click', () => pickRandomMusicTrack('focus'));
+  $('#breakMusicRandomBtn')?.addEventListener('click', () => pickRandomMusicTrack('break'));
+  ['#musicVolume', '#breakMusicVolume'].forEach((sel) => {
+    $(sel)?.addEventListener('input', (event) => {
+      state.musicVolume = Math.max(0, Math.min(100, Number(event.target.value)));
+      if (state.musicEnabled || musicPreviewTrackId) unlockAudio();
+      renderMusicControls();
+      syncFocusMusic();
+    });
+    $(sel)?.addEventListener('change', () => persist());
+  });
   $('#finishDay').addEventListener('click', finishDay);
   $('#wardrobeItems').addEventListener('click', (event) => { const button = event.target.closest('button[data-outfit]'); if (!button || button.disabled) return; state.rewards.outfit = button.dataset.outfit; persist(); renderRewards(); });
   $('#milestoneChoices').addEventListener('click', (event) => { if (event.target.closest('#claimItem')) claimItem(); if (event.target.closest('#claimEmail')) claimEmail(); });
@@ -4966,6 +5863,23 @@ function init() {
     if (dayChanged || state.timer.phase !== beforePhase || (state.timer.recallCount || 0) !== beforeRecall || state.timer.parentNotifiedAt !== beforeNotified) render();
     else { renderTimer(); renderBreakScreen(); }
   }, 1000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { advanceTimer(true); render(); } });
+  const unlockOnGesture = () => {
+    if (userHasInteracted) return;
+    unlockAudio();
+    syncFocusMusic();
+  };
+  ['pointerdown', 'touchstart', 'keydown'].forEach((evt) => {
+    document.addEventListener(evt, unlockOnGesture, { once: true, capture: true, passive: true });
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      advanceTimer(true);
+      if (userHasInteracted && audioContext && audioContext.state === 'suspended') {
+        audioContext.resume?.().then(() => { syncFocusMusic(); }).catch(() => {});
+      }
+      syncFocusMusic();
+      render();
+    }
+  });
 }
 document.addEventListener('DOMContentLoaded', init);
