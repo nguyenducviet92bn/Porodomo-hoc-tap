@@ -846,7 +846,7 @@ function isAllowedMaterialKey(key) {
   return presets.some((item) => item.toLocaleLowerCase('vi') === key);
 }
 function renderSources() {
-  $('#sourceList').innerHTML = CHECK_SOURCES.map(([id, name]) => `<label class="check-row ${state.daily.sources.includes(id) ? 'checked' : ''}"><input type="checkbox" data-source="${id}" ${state.daily.sources.includes(id) ? 'checked' : ''}><span class="check-text">${esc(name)}</span></label>`).join('');
+  $('#sourceList').innerHTML = CHECK_SOURCES.map(([id, name]) => `<label class="check-row ${state.daily.sources.includes(id) ? 'checked' : ''}"><input type="checkbox" data-source="${id}" ${state.daily.sources.includes(id) ? 'checked' : ''}><span class="check-text">${esc(name)}</span><button class="source-row-add" type="button" data-capture-source="${id}">＋ Nhập bài</button></label>`).join('');
   const checked = CHECK_SOURCES.filter(([id]) => state.daily.sources.includes(id)).length;
   $('#sourceCount').textContent = `${checked}/${CHECK_SOURCES.length} đã xem`;
   const msg = $('#sourceMessage');
@@ -944,7 +944,7 @@ function renderSummary() {
     if (status === 'seen') return '✅ Đã xem';
     return '❓ Chạm để xem';
   };
-  const tile = (group) => `<button class="source-tile ${sourceResolved(group) ? 'source-tile-done' : ''}" type="button" data-open-source-group="${group.id}"><div class="source-tile-top"><span class="source-tile-icon ${group.iconClass}" aria-hidden="true">${group.icon}</span><span class="source-tile-state">${labelFor(group)}</span></div><strong>${esc(group.title)}</strong></button>`;
+  const tile = (group) => `<div class="source-tile ${sourceResolved(group) ? 'source-tile-done' : ''}"><button class="source-tile-main" type="button" data-open-source-group="${group.id}"><div class="source-tile-top"><span class="source-tile-icon ${group.iconClass}" aria-hidden="true">${group.icon}</span><span class="source-tile-state">${labelFor(group)}</span></div><strong>${esc(group.title)}</strong></button><button class="source-tile-add" type="button" data-capture-source="${group.addSource}">＋ Nhập bài</button></div>`;
   $('#summarySources').innerHTML = `<section class="source-section"><div class="source-section-heading"><h3>🏫 Ở trên lớp</h3><span class="count-pill">4 ô</span></div><div class="source-section-grid">${SOURCE_GROUPS.filter((group) => group.section === 'class').map(tile).join('')}</div></section><section class="source-section"><div class="source-section-heading"><h3>📚 Lớp học thêm</h3><span class="count-pill">3 ô</span></div><div class="source-section-grid">${SOURCE_GROUPS.filter((group) => group.section === 'extra').map(tile).join('')}</div></section>`;
   const nextBtn = $('#summaryNext');
   nextBtn.disabled = false;
@@ -983,16 +983,19 @@ function setCaptureMicState(recording) {
     label.textContent = recording ? '■ Đang nghe... bấm để dừng' : 'Chạm hình micro để nói';
   }
 }
-function openCaptureDialog(source) {
-  const group = SOURCE_GROUPS.find((item) => item.addSource === source);
-  if (!group) return;
+function openCaptureDialog(source = null, options = {}) {
+  const resolvedSource = SOURCES.some(([id]) => id === source)
+    ? source
+    : (SOURCE_GROUPS.find((item) => item.id === source)?.addSource || 'sheet');
+  const group = SOURCE_GROUPS.find((item) => item.addSource === resolvedSource || item.id === source || item.sources.includes(resolvedSource));
   captureAbortController?.abort();
   captureAbortController = null;
-  captureDraft = { source, text: '', image: null };
+  captureDraft = { source: resolvedSource, text: '', image: null, originTab: options.originTab || currentTab };
   captureImageToken++;
   setCaptureReading(false);
   setCaptureMicState(false);
-  $('#captureTitle').textContent = group.title;
+  $('#captureTitle').textContent = source ? (group?.title || sourceName(resolvedSource)) : 'Ghi bài mới với AI';
+  if ($('#captureSource')) $('#captureSource').value = resolvedSource;
   $('#captureText').value = '';
   $('#captureImageInput').value = '';
   $('#captureImage').removeAttribute('src');
@@ -1127,6 +1130,7 @@ function startCaptureSpeech() {
 async function continueCapturedTask(skipAi = false) {
   if (!captureDraft) return;
   if (captureImagePending && !skipAi) { $('#captureError').textContent = 'Cà Chua AI đang đọc bài. Con đợi một chút nhé.'; return; }
+  captureDraft.source = $('#captureSource')?.value || captureDraft.source || 'sheet';
   const text = $('#captureText').value.trim().slice(0, 8000);
   if (!text && !captureDraft.image) { $('#captureError').textContent = 'Con hãy dán bảng bài tập, nói hoặc thêm ảnh trước nhé.'; return; }
   captureRecognition?.stop(); captureRecognition = null;
@@ -1242,9 +1246,12 @@ function backToCapture() {
   if (!reviewDraft) return;
   const draft = reviewDraft;
   $('#reviewDialog').close();
-  captureDraft = { source: draft.source, text: draft.text || '', image: draft.image || null };
+  captureDraft = { source: draft.source || 'sheet', text: draft.text || '', image: draft.image || null, originTab: draft.originTab || currentTab };
   setCaptureReading(false);
   setCaptureMicState(false);
+  const group = SOURCE_GROUPS.find((item) => item.addSource === captureDraft.source || item.sources.includes(captureDraft.source));
+  $('#captureTitle').textContent = group?.title || sourceName(captureDraft.source);
+  if ($('#captureSource')) $('#captureSource').value = captureDraft.source;
   $('#captureText').value = draft.text || '';
   $('#captureImageInput').value = '';
   if (draft.image) {
@@ -1274,18 +1281,25 @@ function saveReviewedTasks() {
   if (!selected.length) { $('#reviewError').textContent = 'Con giữ lại ít nhất một bài hoặc bấm “＋ Thêm bài” nhé.'; return; }
   if (selected.some((row) => row.due && !validDate(row.due))) { $('#reviewError').textContent = 'Có ngày cần xong chưa đúng. Con xem lại nhé.'; return; }
   const source = reviewDraft.source;
+  const originTab = reviewDraft.originTab || 'summary';
+  const matchedGroup = SOURCE_GROUPS.find((item) => item.sources.includes(source));
+  const statusKey = matchedGroup?.id;
   const firstId = uid();
   const createdAt = new Date().toISOString();
   const tasks = selected.map(({ title, subject, required, type, due, materials, note }, index) => ({ id: index ? uid() : firstId, title: title.slice(0, 120), source, type: TYPE_LABELS[type] ? type : 'homework', required, subject: subject.slice(0, 50), due: due || todayISO(), dueTime: '', plan: '', materials: materials.slice(0, 240), url: '', note: note.slice(0, 300), evidenceText: reviewDraft.text || '', evidenceImage: index ? null : reviewDraft.image || null, imageTaskId: index && reviewDraft.image ? firstId : null, done: false, completedAt: null, completedOn: null, createdAt }));
   const wasResolved = sourcesResolved();
-  const previousStatus = state.daily.sourceStatus[source];
+  const previousStatus = statusKey ? state.daily.sourceStatus[statusKey] : undefined;
   const previousSources = [...state.daily.sources];
   state.tasks.push(...tasks);
-  state.daily.sourceStatus[source] = 'has';
-  state.daily.sources = [...new Set([...state.daily.sources, source])];
+  if (statusKey) {
+    state.daily.sourceStatus[statusKey] = 'has';
+    state.daily.sources = [...new Set([...state.daily.sources, statusKey])];
+  }
   if (!persist()) {
     state.tasks.splice(-tasks.length);
-    if (previousStatus === undefined) delete state.daily.sourceStatus[source]; else state.daily.sourceStatus[source] = previousStatus;
+    if (statusKey) {
+      if (previousStatus === undefined) delete state.daily.sourceStatus[statusKey]; else state.daily.sourceStatus[statusKey] = previousStatus;
+    }
     state.daily.sources = previousSources;
     $('#reviewError').textContent = 'Chưa lưu được ảnh và bài. Con thử dùng ảnh nhỏ hơn nhé.';
     return;
@@ -1294,12 +1308,14 @@ function saveReviewedTasks() {
   reviewDraft = null;
   captureDraft = null;
   render();
-  if (sourcesResolved()) {
+  if (originTab !== 'summary') {
+    setTab(originTab);
+  } else if (sourcesResolved()) {
     if ($('#sourceDetailDialog').open) $('#sourceDetailDialog').close();
     setTab('priority');
   } else {
     setTab('summary');
-    openSourceDetail(source);
+    if (matchedGroup) openSourceDetail(matchedGroup.id);
   }
   toast(`Đã lưu ${tasks.length} bài vào ${sourceName(source)}!`);
   checkSourcesMilestone(wasResolved);
@@ -2767,8 +2783,18 @@ function init() {
   $('#greetingSpeak').addEventListener('click', () => { clearTimeout(greetingVoiceTimer); speakGreeting(true); });
   $('#greetingEnter').addEventListener('click', closeGreeting);
   $('#greetingOverlay').addEventListener('keydown', (event) => { if (event.key === 'Escape') closeGreeting(); });
-  $('#taskSource').innerHTML = SOURCES.map(([id, name]) => `<option value="${id}">${esc(name)}</option>`).join('');
-  ['#addTaskTop', '#addTaskInline', '#addTaskAll'].forEach((id) => $(id).addEventListener('click', () => openTaskDialog()));
+  const sourceOptionsHtml = SOURCES.map(([id, name]) => `<option value="${id}">${esc(name)}</option>`).join('');
+  $('#taskSource').innerHTML = sourceOptionsHtml;
+  if ($('#captureSource')) {
+    $('#captureSource').innerHTML = sourceOptionsHtml;
+    $('#captureSource').addEventListener('change', (event) => {
+      if (!captureDraft) return;
+      captureDraft.source = event.target.value;
+      const group = SOURCE_GROUPS.find((item) => item.addSource === captureDraft.source || item.sources.includes(captureDraft.source));
+      $('#captureTitle').textContent = group?.title || sourceName(captureDraft.source);
+    });
+  }
+  ['#addTaskTop', '#addTaskInline', '#addTaskAll'].forEach((id) => $(id).addEventListener('click', () => openCaptureDialog(null, { originTab: currentTab })));
   $('#taskForm').addEventListener('submit', saveTask);
   $('#closeDialog').addEventListener('click', () => { $('#taskDialog').close(); captureDraft = null; });
   $('#cancelDialog').addEventListener('click', () => { $('#taskDialog').close(); captureDraft = null; });
@@ -2777,9 +2803,18 @@ function init() {
   $('#moreButton').addEventListener('click', () => { const open = $('#moreMenu').classList.toggle('hidden'); $('#moreButton').setAttribute('aria-expanded', String(!open)); });
   $$('.filter').forEach((button) => button.addEventListener('click', () => { currentFilter = button.dataset.filter; $$('.filter').forEach((b) => b.classList.toggle('active', b === button)); renderTasks(); }));
   $('#sourceList').addEventListener('change', (event) => updateSourceCheck(event.target.dataset.source, event.target.checked));
-  $('#summarySources').addEventListener('click', (event) => { const button = event.target.closest('button[data-open-source-group]'); if (button) openSourceDetail(button.dataset.openSourceGroup); });
+  $('#sourceList').addEventListener('click', (event) => {
+    const addBtn = event.target.closest('button[data-capture-source]');
+    if (addBtn) { event.preventDefault(); openCaptureDialog(addBtn.dataset.captureSource, { originTab: currentTab }); }
+  });
+  $('#summarySources').addEventListener('click', (event) => {
+    const addButton = event.target.closest('button[data-capture-source]');
+    if (addButton) { openCaptureDialog(addButton.dataset.captureSource, { originTab: 'summary' }); return; }
+    const button = event.target.closest('button[data-open-source-group]');
+    if (button) openSourceDetail(button.dataset.openSourceGroup);
+  });
   $('#closeSourceDetail').addEventListener('click', () => $('#sourceDetailDialog').close());
-  $('#sourceDetailAdd').addEventListener('click', () => { const group = SOURCE_GROUPS.find((item) => item.id === currentSourceGroupId); $('#sourceDetailDialog').close(); openCaptureDialog(group?.addSource || 'sheet'); });
+  $('#sourceDetailAdd').addEventListener('click', () => { const group = SOURCE_GROUPS.find((item) => item.id === currentSourceGroupId); $('#sourceDetailDialog').close(); openCaptureDialog(group?.addSource || 'sheet', { originTab: 'summary' }); });
   $('#sourceDetailDialog').addEventListener('change', (event) => {
     const status = event.target.closest('input[data-status-source]');
     if (status) handleSourceStatusChoice(status.dataset.statusSource, status.value);

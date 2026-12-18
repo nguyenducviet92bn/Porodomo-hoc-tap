@@ -703,13 +703,17 @@ a {
 .source-status-choice.selected { border-color:#449965; background:#eef9ef }
 .source-status-choice input { width:22px; height:22px; accent-color:var(--green); flex-shrink:0 }
 .choice-ico { font-size:1.6rem; line-height:1; flex-shrink:0 }
-.source-tile { display:flex; flex-direction:column; align-items:flex-start; gap:10px; min-height:106px; padding:14px; border:2px solid #e5e9df; border-radius:18px; background:#fffefa; color:var(--ink); text-align:left; box-shadow:var(--shadow); transition:transform .15s,border-color .15s,background .15s }
+.source-tile { display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:10px; min-height:118px; padding:14px; border:2px solid #e5e9df; border-radius:18px; background:#fffefa; color:var(--ink); text-align:left; box-shadow:var(--shadow); transition:transform .15s,border-color .15s,background .15s }
 .source-tile:hover { transform:translateY(-2px); border-color:#98c4a4 }
 .source-tile-done { border-color:#7cc08e; background:#f2fbf3 }
+.source-tile-main { display:flex; flex-direction:column; align-items:flex-start; gap:10px; width:100%; padding:0; border:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer }
 .source-tile-top { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100% }
 .source-tile-icon { display:grid; place-items:center; flex:none; width:44px; height:44px; border-radius:13px; background:#f8e9cb; font-size:1.65rem; line-height:1; font-weight:800 }
 .source-tile-state { display:inline-flex; align-items:center; padding:4px 9px; border-radius:999px; background:#fff4e2; border:1px solid #f0d7ac; color:#8f5818; font-size:.76rem; font-weight:800; white-space:nowrap }
 .source-tile-done .source-tile-state { background:#e3f5e7; border-color:#9fd3ad; color:#1b6243 }
+.source-tile-add { align-self:flex-start; padding:5px 11px; border-radius:999px; border:1.5px solid #b5d8bf; background:#eef9f0; color:#1f6444; font-size:.78rem; font-weight:800; cursor:pointer; transition:background .15s,border-color .15s }
+.source-tile-add:hover { background:#dcf3e2; border-color:#74b988 }
+.source-row-add { margin-left:auto; padding:4px 10px; border-radius:999px; border:1.5px solid #b5d8bf; background:#eef9f0; color:#1f6444; font-size:.76rem; font-weight:800; cursor:pointer }
 .icon-zalo { background:#1688ee; color:#fff; font-family:Arial,sans-serif; font-size:1.6rem }
 .icon-facebook { background:#1877f2; color:#fff; font-family:Arial,sans-serif; font-size:1.95rem; font-weight:900 }
 .icon-oral { background:#ffe5d9 }
@@ -2396,6 +2400,9 @@ a {
 .capture-close { background:#ffffffcc; color:#3d2563; flex-shrink:0 }
 .capture-wave-edge { display:block; width:100%; height:26px; margin-top:-1px }
 .capture-body { padding:10px 20px 20px; display:flex; flex-direction:column; gap:8px }
+.capture-source-row { display:flex; align-items:center; gap:8px; font-size:.84rem; font-weight:800; color:#475569 }
+.capture-source-row label { flex-shrink:0 }
+.capture-source-row select { flex:1; min-width:0; min-height:36px; padding:5px 10px; border:1.5px solid #cbd5e1; border-radius:10px; background:#fff; color:#1e293b; font-size:.86rem; font-weight:700 }
 .capture-text-frame { position:relative; border:2.5px solid #475569; border-radius:12px; background:#fff; padding:8px 10px; box-shadow:0 2px 0 rgba(71,85,105,.08) }
 .capture-sketch textarea { min-height:60px; max-height:150px; border:0; border-radius:6px; padding:4px 92px 4px 4px; font-size:.95rem; background:transparent; outline:none }
 .capture-paste-pill { position:absolute; top:8px; right:8px; padding:5px 10px; border-radius:999px; border:1.5px solid #cbd5e1; background:#f8fafc; font-size:.76rem; font-weight:700; color:#334155; cursor:pointer }
@@ -2708,9 +2715,11 @@ a {
   .source-summary-grid { gap:9px }
   .source-section { padding:10px }
   .source-section-grid { gap:7px }
-  .source-tile { min-height:94px; padding:10px; gap:8px }
+  .source-tile { min-height:106px; padding:10px; gap:8px }
+  .source-tile-main { gap:7px }
   .source-tile-icon { width:36px; height:36px; font-size:1.35rem }
   .source-tile-state { padding:3px 7px; font-size:.68rem }
+  .source-tile-add { padding:4px 9px; font-size:.72rem }
   .source-tile strong { font-size:.9rem }
   #summaryStats { grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px }
   #summaryStats .stat { padding:8px 5px }
