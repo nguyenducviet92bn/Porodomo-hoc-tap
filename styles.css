@@ -4097,3 +4097,23 @@ html.mode-little-kid .prep-visual-card {
 }
 
 #nl-badge-frame { display: none !important; }
+
+/* Chống tràn ngang trên điện thoại: select có tên bài/nhạc dài không được đẩy khung rộng ra. */
+.timer-card, .timer-current-study-box, .timer-switch-wrap,
+.timer-music-panel, .timer-music-panel > *, .timer-music-row, .timer-music-track,
+.music-picker-line, .music-volume { min-width:0; max-width:100% }
+.timer-switch-wrap select, .timer-music-track select {
+  min-width:0;
+  max-width:100%;
+  width:100%;
+  text-overflow:ellipsis
+}
+.music-picker-line select { flex:1 1 0; width:auto }
+.music-picker-line { flex-wrap:nowrap }
+.music-origin-badge { overflow-wrap:anywhere }
+.music-volume input[type="range"] { min-width:0 }
+@media(max-width:420px) {
+  .timer-music-panel { padding:12px }
+  .music-picker-line { flex-wrap:wrap }
+  .music-picker-line select { flex:1 1 100% }
+}
